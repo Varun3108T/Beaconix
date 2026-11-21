@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import AppHeader, { useBeaconixTheme } from "@/components/AppHeader";
+import AppHeader from "@/components/AppHeader";
 import StatusBadge from "@/components/billing/StatusBadge";
 import PdfPreviewModal from "@/components/billing/PdfPreviewModal";
 import RecordPaymentModal, {
@@ -34,7 +34,6 @@ export default function InvoiceDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const invoiceId = params.id;
-  const { isDarkMode, toggleDarkMode } = useBeaconixTheme();
 
   const [invoice, setInvoice] = useState<InvoiceRecord | null>(null);
   const [items, setItems] = useState<BillingItemRecord[]>([]);
@@ -295,14 +294,8 @@ export default function InvoiceDetailPage() {
   };
 
   return (
-    <div
-      className={`min-h-screen ${
-        isDarkMode
-          ? "dark bg-[#09090b] text-[#f4f4f5]"
-          : "bg-slate-50 text-slate-900"
-      }`}
-    >
-      <AppHeader isDarkMode={isDarkMode} onToggleDarkMode={toggleDarkMode} />
+    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#09090b] dark:text-[#f4f4f5]">
+      <AppHeader />
 
       <main className="mx-auto max-w-5xl px-4 py-10 sm:px-8">
         <div className="mb-6">

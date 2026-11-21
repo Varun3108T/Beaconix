@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Decimal from "decimal.js";
 import { createClient } from "@/lib/supabase/client";
-import AppHeader, { useBeaconixTheme } from "@/components/AppHeader";
+import AppHeader from "@/components/AppHeader";
 import RecordPaymentModal, {
   type EligibleInvoiceOption,
 } from "@/components/billing/RecordPaymentModal";
@@ -29,8 +29,6 @@ import {
 const PAGE_SIZE = 10;
 
 export default function PaymentsPage() {
-  const { isDarkMode, toggleDarkMode } = useBeaconixTheme();
-
   const [payments, setPayments] = useState<PaymentWithInvoice[]>([]);
   const [invoices, setInvoices] = useState<InvoiceRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -264,14 +262,8 @@ export default function PaymentsPage() {
   };
 
   return (
-    <div
-      className={`min-h-screen ${
-        isDarkMode
-          ? "dark bg-[#09090b] text-[#f4f4f5]"
-          : "bg-slate-50 text-slate-900"
-      }`}
-    >
-      <AppHeader isDarkMode={isDarkMode} onToggleDarkMode={toggleDarkMode} />
+    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#09090b] dark:text-[#f4f4f5]">
+      <AppHeader />
 
       <main className="mx-auto max-w-6xl px-4 py-10 sm:px-8">
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4">

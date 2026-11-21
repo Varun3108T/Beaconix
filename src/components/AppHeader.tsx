@@ -1,62 +1,16 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import ThemeToggle from "@/components/ThemeToggle";
 
 type AppHeaderProps = {
-  isDarkMode: boolean;
-  onToggleDarkMode: () => void;
   userName?: string | null;
 };
 
-const themeListeners = new Set<() => void>();
-
-function subscribeTheme(callback: () => void) {
-  themeListeners.add(callback);
-  return () => {
-    themeListeners.delete(callback);
-  };
-}
-
-function getThemeSnapshot(): boolean {
-  try {
-    return window.localStorage.getItem("beaconix-theme") === "dark";
-  } catch {
-    return false;
-  }
-}
-
-function getServerThemeSnapshot(): boolean {
-  return false;
-}
-
-export function useBeaconixTheme() {
-  const isDarkMode = useSyncExternalStore(
-    subscribeTheme,
-    getThemeSnapshot,
-    getServerThemeSnapshot
-  );
-
-  const toggleDarkMode = () => {
-    const next = !getThemeSnapshot();
-    try {
-      window.localStorage.setItem("beaconix-theme", next ? "dark" : "light");
-    } catch {
-      // Ignore storage access errors
-    }
-    themeListeners.forEach((cb) => cb());
-  };
-
-  return { isDarkMode, toggleDarkMode };
-}
-
-export default function AppHeader({
-  isDarkMode,
-  onToggleDarkMode,
-  userName: propUserName,
-}: AppHeaderProps) {
+export default function AppHeader({ userName: propUserName }: AppHeaderProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [fetchedUserName, setFetchedUserName] = useState<string | null>(null);
@@ -145,17 +99,7 @@ export default function AppHeader({
             </span>
           )}
 
-          <button
-            type="button"
-            onClick={onToggleDarkMode}
-            className={`rounded-lg px-3 py-2 text-sm font-medium ${
-              isDarkMode
-                ? "bg-slate-800 text-yellow-300 hover:bg-slate-700"
-                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-            }`}
-          >
-            {isDarkMode ? "☀️ Light Mode" : "🌙 Dark Mode"}
-          </button>
+          <ThemeToggle />
 
           <button
             type="button"

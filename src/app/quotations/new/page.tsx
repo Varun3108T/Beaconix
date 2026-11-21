@@ -1,21 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import AppHeader, { useBeaconixTheme } from "@/components/AppHeader";
+import AppHeader from "@/components/AppHeader";
 import BillingDocumentForm from "@/components/billing/BillingDocumentForm";
 
 export default function NewQuotationPage() {
-  const { isDarkMode, toggleDarkMode } = useBeaconixTheme();
-
   return (
-    <div
-      className={`min-h-screen ${
-        isDarkMode
-          ? "dark bg-[#09090b] text-[#f4f4f5]"
-          : "bg-slate-50 text-slate-900"
-      }`}
-    >
-      <AppHeader isDarkMode={isDarkMode} onToggleDarkMode={toggleDarkMode} />
+    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#09090b] dark:text-[#f4f4f5]">
+      <AppHeader />
 
       <main className="mx-auto max-w-5xl px-4 py-10 sm:px-8">
         <div className="mb-6">

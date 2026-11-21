@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import ThemeToggle from "@/components/ThemeToggle";
 
 type Customer = {
   id: string;
@@ -133,7 +134,6 @@ export default function Home() {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [jobs, setJobs] = useState<Job[]>([]);
-  const [isDarkMode, setIsDarkMode] = useState(false);
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
 
@@ -759,13 +759,7 @@ export default function Home() {
   const selectedDateJobs = jobsByDate[selectedCalendarDate] || [];
 
   return (
-    <div
-      className={`min-h-screen ${
-        isDarkMode
-          ? "dark bg-[#09090b] text-[#f4f4f5]"
-          : "bg-slate-50 text-slate-900"
-      }`}
-    >
+    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#09090b] dark:text-[#f4f4f5]">
       {/* Header */}
       <header className="border-b border-slate-200 bg-white px-4 py-4 sm:px-8 dark:border-[#303036] dark:bg-[#111113]">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
@@ -809,21 +803,11 @@ export default function Home() {
               </span>
             )}
 
-            <span className="text-sm text-slate-500">
+            <span className="hidden text-sm text-slate-500 sm:inline">
               Grow with clarity.
             </span>
 
-            <button
-              type="button"
-              onClick={() => setIsDarkMode((previous) => !previous)}
-              className={`rounded-lg px-4 py-2 text-sm font-medium ${
-                isDarkMode
-                  ? "bg-slate-800 text-yellow-300 hover:bg-slate-700"
-                  : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-              }`}
-            >
-              {isDarkMode ? "☀️ Light Mode" : "🌙 Dark Mode"}
-            </button>
+            <ThemeToggle />
 
             <button
               type="button"

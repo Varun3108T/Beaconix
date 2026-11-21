@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import AppHeader, { useBeaconixTheme } from "@/components/AppHeader";
+import AppHeader from "@/components/AppHeader";
 import StatusBadge from "@/components/billing/StatusBadge";
 import {
   formatCurrency,
@@ -15,8 +15,6 @@ import type { InvoiceRecord, InvoiceStatus } from "@/lib/billing/types";
 const PAGE_SIZE = 10;
 
 export default function InvoicesPage() {
-  const { isDarkMode, toggleDarkMode } = useBeaconixTheme();
-
   const [invoices, setInvoices] = useState<InvoiceRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
@@ -162,14 +160,8 @@ export default function InvoicesPage() {
   };
 
   return (
-    <div
-      className={`min-h-screen ${
-        isDarkMode
-          ? "dark bg-[#09090b] text-[#f4f4f5]"
-          : "bg-slate-50 text-slate-900"
-      }`}
-    >
-      <AppHeader isDarkMode={isDarkMode} onToggleDarkMode={toggleDarkMode} />
+    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#09090b] dark:text-[#f4f4f5]">
+      <AppHeader />
 
       <main className="mx-auto max-w-6xl px-4 py-10 sm:px-8">
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
