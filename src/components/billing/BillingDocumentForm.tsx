@@ -523,20 +523,6 @@ export default function BillingDocumentForm({
                     />
                   </div>
 
-                  <div className="sm:col-span-1">
-                    <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
-                      Unit
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="hrs"
-                      value={item.unit}
-                      disabled={isSaving}
-                      onChange={(e) => updateItem(item.tempId, "unit", e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-blue-500 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
-                    />
-                  </div>
-
                   <div className="sm:col-span-2">
                     <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
                       Unit Price *
@@ -552,7 +538,7 @@ export default function BillingDocumentForm({
                     />
                   </div>
 
-                  <div className="sm:col-span-1">
+                  <div className="sm:col-span-2">
                     <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
                       Disc %
                     </label>
@@ -564,7 +550,7 @@ export default function BillingDocumentForm({
                       value={item.discount_percent}
                       disabled={isSaving}
                       onChange={(e) => updateItem(item.tempId, "discount_percent", e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm outline-none focus:border-blue-500 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-blue-500 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
                     />
                   </div>
 
