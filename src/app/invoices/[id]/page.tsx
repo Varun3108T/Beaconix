@@ -1,21 +1,33 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import AppHeader, { useBeaconixTheme } from "@/components/AppHeader";
 import StatusBadge from "@/components/billing/StatusBadge";
 import PdfPreviewModal from "@/components/billing/PdfPreviewModal";
+import RecordPaymentModal, {
+  type EligibleInvoiceOption,
+} from "@/components/billing/RecordPaymentModal";
+import ReversePaymentModal from "@/components/billing/ReversePaymentModal";
+import ReceiptPreviewModal from "@/components/billing/ReceiptPreviewModal";
 import {
+  calculateInvoicePaymentSummary,
   formatCurrency,
   getEffectiveInvoiceStatus,
 } from "@/lib/billing/calculations";
-import { downloadBillingPdf, type BillingPdfInput } from "@/lib/billing/pdf";
+import {
+  downloadBillingPdf,
+  downloadPaymentReceiptPdf,
+  type BillingPdfInput,
+  type PaymentReceiptPdfInput,
+} from "@/lib/billing/pdf";
 import type {
   BillingItemRecord,
   InvoiceRecord,
   InvoiceStatus,
+  PaymentRecord,
 } from "@/lib/billing/types";
 
 export default function InvoiceDetailPage() {
@@ -26,6 +38,7 @@ export default function InvoiceDetailPage() {
 
   const [invoice, setInvoice] = useState<InvoiceRecord | null>(null);
   const [items, setItems] = useState<BillingItemRecord[]>([]);
+  const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [sourceQuotation, setSourceQuotation] = useState<{
     id: string;
     quote_number: string;
@@ -36,20 +49,45 @@ export default function InvoiceDetailPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [reloadTick, setReloadTick] = useState(0);
+
+  // Modals
   const [showPdfPreview, setShowPdfPreview] = useState(false);
+  const [showRecordPaymentModal, setShowRecordPaymentModal] = useState(false);
+  const [reversingPayment, setReversingPayment] = useState<{
+    id: string;
+    payment_number: string;
+    amount: number;
+    currency: string;
+    payment_date: string;
+    payment_method: string;
+  } | null>(null);
+  const [receiptPreviewData, setReceiptPreviewData] =
+    useState<PaymentReceiptPdfInput | null>(null);
+
+  const reloadInvoice = () => {
+    setActionError(null);
+    setReloadTick((t) => t + 1);
+  };
 
   useEffect(() => {
     let active = true;
     const loadInvoice = async () => {
       try {
         const supabase = createClient();
-        const [invRes, itemsRes] = await Promise.all([
+        const [invRes, itemsRes, payRes] = await Promise.all([
           supabase.from("invoices").select("*").eq("id", invoiceId).single(),
           supabase
             .from("invoice_items")
             .select("*")
             .eq("invoice_id", invoiceId)
             .order("created_at", { ascending: true }),
+          supabase
+            .from("payments")
+            .select("*")
+            .eq("invoice_id", invoiceId)
+            .order("payment_date", { ascending: false })
+            .order("created_at", { ascending: false }),
         ]);
 
         if (!active) return;
@@ -63,6 +101,7 @@ export default function InvoiceDetailPage() {
         const inv = invRes.data as InvoiceRecord;
         setInvoice(inv);
         setItems((itemsRes.data as BillingItemRecord[]) ?? []);
+        setPayments((payRes.data as PaymentRecord[]) ?? []);
 
         if (inv.quotation_id) {
           const { data: quoteData } = await supabase
@@ -93,12 +132,30 @@ export default function InvoiceDetailPage() {
     return () => {
       active = false;
     };
-  }, [invoiceId]);
+  }, [invoiceId, reloadTick]);
+
+  const paymentSummary = useMemo(() => {
+    if (!invoice) {
+      return {
+        invoiceTotal: 0,
+        totalPaid: 0,
+        outstandingBalance: 0,
+        paymentPercentage: 0,
+      };
+    }
+    return calculateInvoicePaymentSummary(invoice.total, payments);
+  }, [invoice, payments]);
 
   const handleStatusChange = async (nextStatus: InvoiceStatus) => {
     if (!invoice || isUpdatingStatus) return;
 
     if (nextStatus === "Cancelled") {
+      if (paymentSummary.totalPaid > 0) {
+        setActionError(
+          "Reverse all completed payments before cancelling this invoice."
+        );
+        return;
+      }
       const confirmed = window.confirm(
         `Cancel invoice ${invoice.invoice_number}? Cancelled invoices are locked for audit history.`
       );
@@ -174,6 +231,28 @@ export default function InvoiceDetailPage() {
     ? getEffectiveInvoiceStatus(invoice.status, invoice.due_date)
     : "Draft";
 
+  const canRecordPayment =
+    Boolean(invoice) &&
+    invoice!.status !== "Draft" &&
+    invoice!.status !== "Cancelled" &&
+    paymentSummary.outstandingBalance > 0;
+
+  const lockedInvoiceOption: EligibleInvoiceOption[] =
+    invoice && canRecordPayment
+      ? [
+          {
+            id: invoice.id,
+            invoice_number: invoice.invoice_number,
+            customer_name: invoice.customer_name,
+            currency: invoice.currency,
+            status: invoice.status,
+            total: paymentSummary.invoiceTotal,
+            total_paid: paymentSummary.totalPaid,
+            outstanding_balance: paymentSummary.outstandingBalance,
+          },
+        ]
+      : [];
+
   const pdfData: BillingPdfInput | null = invoice
     ? {
         type: "invoice",
@@ -194,6 +273,26 @@ export default function InvoiceDetailPage() {
         terms: invoice.terms,
       }
     : null;
+
+  const buildReceiptForPayment = (
+    payment: PaymentRecord
+  ): PaymentReceiptPdfInput | null => {
+    if (!invoice || payment.status !== "Completed") return null;
+    return {
+      paymentNumber: payment.payment_number,
+      paymentDate: payment.payment_date,
+      status: payment.status,
+      customerName: invoice.customer_name,
+      customerPhone: invoice.customer_phone,
+      invoiceNumber: invoice.invoice_number,
+      currency: invoice.currency,
+      paymentAmount: Number(payment.amount),
+      paymentMethod: payment.payment_method,
+      referenceNumber: payment.reference_number,
+      remainingBalance: paymentSummary.outstandingBalance,
+      notes: payment.notes,
+    };
+  };
 
   return (
     <div
@@ -246,7 +345,11 @@ export default function InvoiceDetailPage() {
                     <StatusBadge status={effectiveStatus} />
                   </div>
                   <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                    Customer: <strong className="text-slate-800 dark:text-slate-200">{invoice.customer_name}</strong> ({invoice.customer_phone})
+                    Customer:{" "}
+                    <strong className="text-slate-800 dark:text-slate-200">
+                      {invoice.customer_name}
+                    </strong>{" "}
+                    ({invoice.customer_phone})
                   </p>
                   {sourceQuotation && (
                     <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
@@ -283,7 +386,7 @@ export default function InvoiceDetailPage() {
                 </div>
               </div>
 
-              {/* Lifecycle Controls (Phase 7: Draft, Sent, Overdue derived, Cancelled; no Phase 8 payments) */}
+              {/* Lifecycle & Payment Controls */}
               <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-slate-200 pt-4 dark:border-[#303036]">
                 {invoice.status === "Draft" && (
                   <>
@@ -312,8 +415,18 @@ export default function InvoiceDetailPage() {
                   </>
                 )}
 
-                {(invoice.status === "Sent" || invoice.status === "Overdue") && (
-                  <>
+                {canRecordPayment && (
+                  <button
+                    type="button"
+                    onClick={() => setShowRecordPaymentModal(true)}
+                    className="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700"
+                  >
+                    + Record Payment
+                  </button>
+                )}
+
+                {(invoice.status === "Sent" || invoice.status === "Overdue") &&
+                  paymentSummary.totalPaid === 0 && (
                     <button
                       type="button"
                       disabled={isUpdatingStatus}
@@ -322,22 +435,197 @@ export default function InvoiceDetailPage() {
                     >
                       Cancel Invoice
                     </button>
-                    <span className="text-xs text-slate-500 dark:text-slate-400">
-                      Issued invoices are locked to protect financial records.
-                    </span>
-                  </>
-                )}
+                  )}
 
-                {invoice.status === "Cancelled" && (
+                {invoice.status !== "Draft" && (
                   <span className="text-xs text-slate-500 dark:text-slate-400">
-                    This invoice has been cancelled and is read-only.
+                    Issued invoices are locked to protect financial records.
                   </span>
                 )}
               </div>
             </div>
 
+            {/* Payment Progress & Balance Summary */}
+            <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-[#303036] dark:bg-[#18181b]">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-base font-semibold">Payment Summary</h2>
+                <span className="text-sm font-bold text-slate-900 dark:text-white">
+                  {paymentSummary.paymentPercentage}% Paid
+                </span>
+              </div>
+
+              <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800">
+                <div
+                  className="h-full rounded-full bg-green-600 transition-all duration-500 dark:bg-green-500"
+                  style={{ width: `${paymentSummary.paymentPercentage}%` }}
+                />
+              </div>
+
+              <div className="mt-4 grid gap-4 sm:grid-cols-3">
+                <div className="rounded-lg bg-slate-50 p-3.5 dark:bg-[#111113]">
+                  <p className="text-xs font-semibold uppercase text-slate-500">
+                    Invoice Total
+                  </p>
+                  <p className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
+                    {formatCurrency(paymentSummary.invoiceTotal, invoice.currency)}
+                  </p>
+                </div>
+
+                <div className="rounded-lg bg-green-50/70 p-3.5 dark:bg-green-950/30">
+                  <p className="text-xs font-semibold uppercase text-green-700 dark:text-green-300">
+                    Total Paid
+                  </p>
+                  <p className="mt-1 text-lg font-bold text-green-700 dark:text-green-400">
+                    {formatCurrency(paymentSummary.totalPaid, invoice.currency)}
+                  </p>
+                </div>
+
+                <div className="rounded-lg bg-blue-50/70 p-3.5 dark:bg-blue-950/30">
+                  <p className="text-xs font-semibold uppercase text-blue-700 dark:text-blue-300">
+                    Outstanding Balance
+                  </p>
+                  <p
+                    className={`mt-1 text-lg font-bold ${
+                      effectiveStatus === "Overdue"
+                        ? "text-red-600 dark:text-red-400"
+                        : "text-blue-700 dark:text-blue-400"
+                    }`}
+                  >
+                    {formatCurrency(
+                      paymentSummary.outstandingBalance,
+                      invoice.currency
+                    )}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Payment History Card */}
+            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-[#303036] dark:bg-[#18181b]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-6 py-4 dark:border-[#303036]">
+                <h2 className="text-base font-semibold">
+                  Payment History ({payments.length})
+                </h2>
+                {canRecordPayment && (
+                  <button
+                    type="button"
+                    onClick={() => setShowRecordPaymentModal(true)}
+                    className="text-xs font-semibold text-green-600 hover:underline dark:text-green-400"
+                  >
+                    + Record Payment
+                  </button>
+                )}
+              </div>
+
+              {payments.length === 0 ? (
+                <div className="p-6 text-sm text-slate-500 dark:text-slate-400">
+                  {invoice.status === "Draft"
+                    ? "Mark this invoice as Sent before recording payments."
+                    : invoice.status === "Cancelled"
+                    ? "Payments cannot be recorded on a cancelled invoice."
+                    : "No payments recorded against this invoice yet."}
+                </div>
+              ) : (
+                <div className="divide-y divide-slate-200 dark:divide-[#27272a]">
+                  {payments.map((payment) => {
+                    const receiptData = buildReceiptForPayment(payment);
+                    return (
+                      <div
+                        key={payment.id}
+                        className="flex flex-wrap items-start justify-between gap-4 px-6 py-4"
+                      >
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-mono text-sm font-bold text-slate-900 dark:text-white">
+                              {payment.payment_number}
+                            </span>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                                payment.status === "Completed"
+                                  ? "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300"
+                                  : "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300"
+                              }`}
+                            >
+                              {payment.status}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+                            {payment.payment_date} • {payment.payment_method}
+                            {payment.reference_number &&
+                              ` • Ref: ${payment.reference_number}`}
+                          </p>
+                          {payment.notes && (
+                            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                              Notes: {payment.notes}
+                            </p>
+                          )}
+                          {payment.status === "Reversed" && (
+                            <div className="mt-2 rounded-md border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-300">
+                              <strong>Reversed:</strong> {payment.reversal_reason}
+                              {payment.reversed_at && (
+                                <span className="ml-2 text-[11px] opacity-80">
+                                  ({new Date(payment.reversed_at).toLocaleString()})
+                                </span>
+                              )}
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="flex flex-col items-end gap-2">
+                          <span
+                            className={`text-base font-bold ${
+                              payment.status === "Reversed"
+                                ? "line-through text-slate-400"
+                                : "text-green-700 dark:text-green-400"
+                            }`}
+                          >
+                            {formatCurrency(payment.amount, invoice.currency)}
+                          </span>
+
+                          {payment.status === "Completed" && receiptData && (
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => setReceiptPreviewData(receiptData)}
+                                className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-200 dark:bg-[#27272a] dark:text-slate-200"
+                              >
+                                View Receipt
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => downloadPaymentReceiptPdf(receiptData)}
+                                className="rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100 dark:bg-blue-950 dark:text-blue-300"
+                              >
+                                ⬇️ PDF
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setReversingPayment({
+                                    id: payment.id,
+                                    payment_number: payment.payment_number,
+                                    amount: Number(payment.amount),
+                                    currency: invoice.currency,
+                                    payment_date: payment.payment_date,
+                                    payment_method: payment.payment_method,
+                                  })
+                                }
+                                className="rounded-lg bg-red-50 px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-100 dark:bg-red-950 dark:text-red-300"
+                              >
+                                Reverse
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
             {/* Metadata Grid */}
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-4 sm:grid-cols-3">
               <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-[#303036] dark:bg-[#18181b]">
                 <p className="text-xs font-semibold uppercase text-slate-500">Issue Date</p>
                 <p className="mt-1 font-semibold">{invoice.issue_date}</p>
@@ -349,12 +637,6 @@ export default function InvoiceDetailPage() {
               <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-[#303036] dark:bg-[#18181b]">
                 <p className="text-xs font-semibold uppercase text-slate-500">Currency</p>
                 <p className="mt-1 font-semibold">{invoice.currency}</p>
-              </div>
-              <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-[#303036] dark:bg-[#18181b]">
-                <p className="text-xs font-semibold uppercase text-slate-500">Invoice Total</p>
-                <p className="mt-1 text-lg font-bold text-blue-700 dark:text-blue-400">
-                  {formatCurrency(invoice.total, invoice.currency)}
-                </p>
               </div>
             </div>
 
@@ -389,10 +671,12 @@ export default function InvoiceDetailPage() {
                           {formatCurrency(item.unit_price, invoice.currency)}
                         </td>
                         <td className="px-4 py-3 text-right text-slate-600 dark:text-slate-300">
-                          {Number(item.discount_percent)}% ({formatCurrency(item.line_discount, invoice.currency)})
+                          {Number(item.discount_percent)}% (
+                          {formatCurrency(item.line_discount, invoice.currency)})
                         </td>
                         <td className="px-4 py-3 text-right text-slate-600 dark:text-slate-300">
-                          {Number(item.tax_percent)}% ({formatCurrency(item.line_tax, invoice.currency)})
+                          {Number(item.tax_percent)}% (
+                          {formatCurrency(item.line_tax, invoice.currency)})
                         </td>
                         <td className="px-4 py-3 text-right font-semibold text-slate-900 dark:text-white">
                           {formatCurrency(item.line_total, invoice.currency)}
@@ -457,6 +741,27 @@ export default function InvoiceDetailPage() {
         open={showPdfPreview}
         data={pdfData}
         onClose={() => setShowPdfPreview(false)}
+      />
+
+      <RecordPaymentModal
+        open={showRecordPaymentModal}
+        invoices={lockedInvoiceOption}
+        lockedInvoiceId={invoice?.id}
+        onClose={() => setShowRecordPaymentModal(false)}
+        onRecorded={() => reloadInvoice()}
+      />
+
+      <ReversePaymentModal
+        open={Boolean(reversingPayment)}
+        payment={reversingPayment}
+        onClose={() => setReversingPayment(null)}
+        onReversed={() => reloadInvoice()}
+      />
+
+      <ReceiptPreviewModal
+        open={Boolean(receiptPreviewData)}
+        data={receiptPreviewData}
+        onClose={() => setReceiptPreviewData(null)}
       />
     </div>
   );

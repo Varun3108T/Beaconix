@@ -2,10 +2,14 @@ import Decimal from "decimal.js";
 import type {
   CalculatedLineItem,
   DocumentTotals,
+  InvoicePaymentSummary,
   InvoiceStatus,
   LineItemInput,
+  PaymentMethod,
+  PaymentStatus,
   QuotationStatus,
 } from "./types";
+import { PAYMENT_METHODS } from "./types";
 
 // Configure decimal.js to match PostgreSQL NUMERIC ROUND(..., 2) (half away from zero)
 Decimal.set({
@@ -296,4 +300,96 @@ export function getEffectiveInvoiceStatus(
     return "Overdue";
   }
   return status;
+}
+
+/**
+ * Calculate authoritative invoice payment metrics using decimal.js:
+ * - totalPaid = SUM(Completed payment amounts) (Reversed payments excluded)
+ * - outstandingBalance = max(invoiceTotal - totalPaid, 0)
+ * - paymentPercentage = round(totalPaid / invoiceTotal * 100) (0 if total is 0)
+ */
+export function calculateInvoicePaymentSummary(
+  invoiceTotalRaw: number | string,
+  payments: Array<{ amount: number | string; status: PaymentStatus }>
+): InvoicePaymentSummary {
+  const invoiceTotal = round2(parseDecimal(invoiceTotalRaw) ?? new Decimal(0));
+  let totalPaid = new Decimal(0);
+
+  for (const payment of payments) {
+    if (payment.status !== "Completed") continue;
+    const amt = parseDecimal(payment.amount);
+    if (amt && amt.gt(0)) {
+      totalPaid = totalPaid.plus(round2(amt));
+    }
+  }
+
+  totalPaid = round2(totalPaid);
+  const rawOutstanding = round2(invoiceTotal.minus(totalPaid));
+  const outstandingBalance = rawOutstanding.lt(0) ? new Decimal(0) : rawOutstanding;
+
+  let paymentPercentage = 0;
+  if (invoiceTotal.gt(0)) {
+    const pct = totalPaid.dividedBy(invoiceTotal).times(100);
+    paymentPercentage = Math.min(100, Math.max(0, pct.toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toNumber()));
+  }
+
+  return {
+    invoiceTotal: invoiceTotal.toNumber(),
+    totalPaid: totalPaid.toNumber(),
+    outstandingBalance: outstandingBalance.toNumber(),
+    paymentPercentage,
+  };
+}
+
+/**
+ * Validate a payment entry before submitting to the record_payment RPC.
+ */
+export function validatePaymentInput(input: {
+  invoiceStatus: InvoiceStatus;
+  outstandingBalance: number | string;
+  amount: string | number;
+  paymentDate: string;
+  paymentMethod: string;
+}): { valid: true; normalizedAmount: number } | { valid: false; error: string } {
+  if (input.invoiceStatus === "Draft") {
+    return {
+      valid: false,
+      error: "Cannot record a payment against a Draft invoice. Mark it as Sent first.",
+    };
+  }
+
+  if (input.invoiceStatus === "Cancelled") {
+    return {
+      valid: false,
+      error: "Cannot record a payment against a Cancelled invoice.",
+    };
+  }
+
+  const outstanding = round2(parseDecimal(input.outstandingBalance) ?? new Decimal(0));
+  if (outstanding.lte(0)) {
+    return { valid: false, error: "This invoice is already fully paid." };
+  }
+
+  const amt = parseDecimal(input.amount);
+  if (!amt || round2(amt).lte(0)) {
+    return { valid: false, error: "Payment amount must be greater than zero." };
+  }
+
+  const normalizedAmt = round2(amt);
+  if (normalizedAmt.gt(outstanding)) {
+    return {
+      valid: false,
+      error: `Payment amount (${normalizedAmt.toFixed(2)}) exceeds the outstanding balance (${outstanding.toFixed(2)}).`,
+    };
+  }
+
+  if (!input.paymentDate || !input.paymentDate.trim()) {
+    return { valid: false, error: "Payment date is required." };
+  }
+
+  if (!PAYMENT_METHODS.includes(input.paymentMethod as PaymentMethod)) {
+    return { valid: false, error: "Please select a valid payment method." };
+  }
+
+  return { valid: true, normalizedAmount: normalizedAmt.toNumber() };
 }

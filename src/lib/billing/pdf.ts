@@ -271,3 +271,207 @@ export function createBillingPdfBlobUrl(data: BillingPdfInput): string {
   const blob = doc.output("blob");
   return URL.createObjectURL(blob);
 }
+
+export type PaymentReceiptPdfInput = {
+  paymentNumber: string;
+  paymentDate: string;
+  status: "Completed" | "Reversed";
+  customerName: string;
+  customerPhone: string;
+  invoiceNumber: string;
+  currency: string;
+  paymentAmount: number;
+  paymentMethod: string;
+  referenceNumber: string | null;
+  remainingBalance: number;
+  notes: string | null;
+};
+
+/**
+ * Generates a professional Payment Receipt PDF using jsPDF.
+ * Only completed payments can generate a receipt (reversed payments are rejected).
+ * Uses ISO currency code formatting (e.g. INR 1,234.50) to avoid missing ₹ glyph in Helvetica.
+ */
+export function buildPaymentReceiptPdf(data: PaymentReceiptPdfInput): jsPDF {
+  if (data.status !== "Completed") {
+    throw new Error("A payment receipt can only be generated for a Completed payment.");
+  }
+
+  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const margin = 14;
+  const contentWidth = pageWidth - margin * 2;
+
+  // Brand Header Banner
+  doc.setFillColor(21, 128, 61); // Beaconix emerald/green-700 for receipts
+  doc.rect(0, 0, pageWidth, 28, "F");
+
+  doc.setTextColor(255, 255, 255);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(20);
+  doc.text("BEACONIX", margin, 15);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.text("Grow with clarity.", margin, 21);
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(16);
+  doc.text("PAYMENT RECEIPT", pageWidth - margin, 15, { align: "right" });
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(10);
+  doc.text(data.paymentNumber, pageWidth - margin, 22, { align: "right" });
+
+  // Customer & Receipt Metadata
+  let cursorY = 40;
+  doc.setTextColor(100, 116, 139);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9);
+  doc.text("RECEIVED FROM", margin, cursorY);
+
+  doc.setTextColor(15, 23, 42);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(12);
+  const nameLines = doc.splitTextToSize(data.customerName, 85);
+  doc.text(nameLines, margin, cursorY + 6);
+
+  const phoneY = cursorY + 6 + nameLines.length * 5.2;
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(10);
+  doc.setTextColor(71, 85, 105);
+  doc.text(`Phone: ${data.customerPhone}`, margin, phoneY);
+
+  const metaLabelX = pageWidth - margin - 54;
+  const metaValueX = pageWidth - margin;
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9);
+  doc.setTextColor(100, 116, 139);
+  doc.text("Receipt #:", metaLabelX, cursorY);
+  doc.setFont("helvetica", "normal");
+  doc.setTextColor(15, 23, 42);
+  doc.text(data.paymentNumber, metaValueX, cursorY, { align: "right" });
+
+  doc.setFont("helvetica", "bold");
+  doc.setTextColor(100, 116, 139);
+  doc.text("Payment Date:", metaLabelX, cursorY + 6);
+  doc.setFont("helvetica", "normal");
+  doc.setTextColor(15, 23, 42);
+  doc.text(data.paymentDate, metaValueX, cursorY + 6, { align: "right" });
+
+  doc.setFont("helvetica", "bold");
+  doc.setTextColor(100, 116, 139);
+  doc.text("Related Invoice:", metaLabelX, cursorY + 12);
+  doc.setFont("helvetica", "normal");
+  doc.setTextColor(15, 23, 42);
+  doc.text(data.invoiceNumber, metaValueX, cursorY + 12, { align: "right" });
+
+  doc.setFont("helvetica", "bold");
+  doc.setTextColor(100, 116, 139);
+  doc.text("Status:", metaLabelX, cursorY + 18);
+  doc.setTextColor(21, 128, 61);
+  doc.text("Completed", metaValueX, cursorY + 18, { align: "right" });
+
+  cursorY = Math.max(phoneY + 10, cursorY + 28);
+
+  // Payment Summary Table
+  const detailRows: Array<[string, string]> = [
+    ["Invoice Number", data.invoiceNumber],
+    ["Payment Method", data.paymentMethod],
+    ["Payment Amount", formatCurrencyForPdf(data.paymentAmount, data.currency)],
+    [
+      "Remaining Invoice Balance",
+      formatCurrencyForPdf(data.remainingBalance, data.currency),
+    ],
+  ];
+
+  if (data.referenceNumber) {
+    detailRows.splice(2, 0, ["Reference Number", data.referenceNumber]);
+  }
+
+  autoTable(doc, {
+    startY: cursorY,
+    head: [["Payment Detail", "Value"]],
+    body: detailRows,
+    margin: { left: margin, right: margin },
+    theme: "grid",
+    headStyles: {
+      fillColor: [30, 41, 59],
+      textColor: [255, 255, 255],
+      fontStyle: "bold",
+      fontSize: 9.5,
+    },
+    bodyStyles: {
+      fontSize: 9.5,
+      textColor: [15, 23, 42],
+      cellPadding: 3.5,
+    },
+    columnStyles: {
+      0: { cellWidth: 68, fontStyle: "bold", textColor: [71, 85, 105] },
+      1: { cellWidth: "auto", halign: "right" },
+    },
+  });
+
+  const lastTable = (doc as jsPDF & { lastAutoTable?: { finalY?: number } }).lastAutoTable;
+  let afterY = (lastTable?.finalY ?? cursorY + 40) + 10;
+
+  // Highlighted Paid Box
+  doc.setDrawColor(187, 247, 208);
+  doc.setFillColor(240, 253, 244);
+  doc.roundedRect(margin, afterY, contentWidth, 18, 2, 2, "FD");
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(10);
+  doc.setTextColor(22, 101, 52);
+  doc.text("Amount Received", margin + 5, afterY + 11);
+
+  doc.setFontSize(13);
+  doc.text(
+    formatCurrencyForPdf(data.paymentAmount, data.currency),
+    pageWidth - margin - 5,
+    afterY + 11.5,
+    { align: "right" }
+  );
+
+  afterY += 26;
+
+  if (data.notes) {
+    const lines = doc.splitTextToSize(data.notes, contentWidth);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9.5);
+    doc.setTextColor(51, 65, 85);
+    doc.text("Notes", margin, afterY);
+    afterY += 5;
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.setTextColor(71, 85, 105);
+    doc.text(lines, margin, afterY);
+  }
+
+  // Footer
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8);
+  doc.setTextColor(148, 163, 184);
+  doc.text(
+    `Generated by Beaconix • Payment Receipt ${data.paymentNumber}`,
+    margin,
+    pageHeight - 8
+  );
+  doc.text("Page 1 of 1", pageWidth - margin, pageHeight - 8, { align: "right" });
+
+  return doc;
+}
+
+export function downloadPaymentReceiptPdf(data: PaymentReceiptPdfInput): void {
+  const doc = buildPaymentReceiptPdf(data);
+  doc.save(`${data.paymentNumber}.pdf`);
+}
+
+export function createPaymentReceiptPdfBlobUrl(data: PaymentReceiptPdfInput): string {
+  const doc = buildPaymentReceiptPdf(data);
+  const blob = doc.output("blob");
+  return URL.createObjectURL(blob);
+}

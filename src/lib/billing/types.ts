@@ -114,3 +114,60 @@ export type ConversionResult = {
 };
 
 export const SUPPORTED_CURRENCIES = ["INR", "USD", "EUR", "GBP", "AUD", "CAD"] as const;
+
+export const PAYMENT_METHODS = [
+  "Cash",
+  "Bank Transfer",
+  "UPI",
+  "Card",
+  "Cheque",
+  "Other",
+] as const;
+
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
+export type PaymentStatus = "Completed" | "Reversed";
+
+export type PaymentRecord = {
+  id: string;
+  invoice_id: string;
+  payment_number: string;
+  amount: number;
+  payment_date: string;
+  payment_method: PaymentMethod;
+  reference_number: string | null;
+  notes: string | null;
+  status: PaymentStatus;
+  reversal_reason: string | null;
+  reversed_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type PaymentWithInvoice = PaymentRecord & {
+  invoices?: {
+    id: string;
+    invoice_number: string;
+    customer_name: string;
+    customer_phone: string;
+    currency: string;
+    total: number;
+    status: InvoiceStatus;
+  } | null;
+};
+
+export type InvoicePaymentSummary = {
+  invoiceTotal: number;
+  totalPaid: number;
+  outstandingBalance: number;
+  paymentPercentage: number;
+};
+
+export type RecordPaymentResult = {
+  payment_id: string;
+  payment_number: string;
+  invoice_id: string;
+  invoice_status: InvoiceStatus;
+  total_paid: number;
+  outstanding_balance: number;
+};

@@ -103,6 +103,11 @@ export default function AppHeader({
       label: "Invoices",
       active: pathname === "/invoices" || pathname.startsWith("/invoices/"),
     },
+    {
+      href: "/payments",
+      label: "Payments",
+      active: pathname === "/payments" || pathname.startsWith("/payments/"),
+    },
   ];
 
   return (
