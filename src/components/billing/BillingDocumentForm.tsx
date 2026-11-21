@@ -1,0 +1,687 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/client";
+import {
+  addDaysLocalDateString,
+  calculateDocumentTotals,
+  calculateLineAmounts,
+  formatCurrency,
+  getTodayLocalDateString,
+  validateAndPrepareItems,
+} from "@/lib/billing/calculations";
+import {
+  SUPPORTED_CURRENCIES,
+  type BillingItemRecord,
+  type CustomerSummary,
+  type LineItemInput,
+} from "@/lib/billing/types";
+
+type BillingDocumentFormProps = {
+  type: "quotation" | "invoice";
+  documentId?: string;
+  initialData?: {
+    documentNumber: string;
+    customerId: string;
+    issueDate: string;
+    secondaryDate: string;
+    currency: string;
+    notes: string;
+    terms: string;
+    items: BillingItemRecord[];
+  };
+};
+
+function createEmptyItem(): LineItemInput {
+  return {
+    tempId: crypto.randomUUID(),
+    description: "",
+    quantity: "1",
+    unit: "",
+    unit_price: "0",
+    discount_percent: "0",
+    tax_percent: "0",
+  };
+}
+
+export default function BillingDocumentForm({
+  type,
+  documentId,
+  initialData,
+}: BillingDocumentFormProps) {
+  const router = useRouter();
+  const isEdit = Boolean(documentId);
+  const label = type === "quotation" ? "Quotation" : "Invoice";
+  const secondaryDateLabel = type === "quotation" ? "Valid Until" : "Due Date";
+  const listPath = type === "quotation" ? "/quotations" : "/invoices";
+
+  const [customers, setCustomers] = useState<CustomerSummary[]>([]);
+  const [isLoadingCustomers, setIsLoadingCustomers] = useState(true);
+  const [customerLoadError, setCustomerLoadError] = useState<string | null>(null);
+
+  const [customerId, setCustomerId] = useState(initialData?.customerId ?? "");
+  const [issueDate, setIssueDate] = useState(
+    initialData?.issueDate ?? getTodayLocalDateString()
+  );
+  const [secondaryDate, setSecondaryDate] = useState(
+    initialData?.secondaryDate ?? addDaysLocalDateString(type === "quotation" ? 14 : 30)
+  );
+  const [currency, setCurrency] = useState(initialData?.currency ?? "INR");
+  const [notes, setNotes] = useState(initialData?.notes ?? "");
+  const [terms, setTerms] = useState(initialData?.terms ?? "");
+  const [items, setItems] = useState<LineItemInput[]>(() =>
+    initialData?.items?.length
+      ? initialData.items.map((item) => ({
+          tempId: item.id,
+          description: item.description,
+          quantity: String(item.quantity),
+          unit: item.unit ?? "",
+          unit_price: String(item.unit_price),
+          discount_percent: String(item.discount_percent),
+          tax_percent: String(item.tax_percent),
+        }))
+      : [createEmptyItem()]
+  );
+
+  const [isSaving, setIsSaving] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    const loadCustomers = async () => {
+      setIsLoadingCustomers(true);
+      setCustomerLoadError(null);
+      try {
+        const supabase = createClient();
+        const { data, error } = await supabase
+          .from("customers")
+          .select("id, name, phone, status")
+          .order("name", { ascending: true });
+
+        if (error) {
+          setCustomerLoadError("Failed to load customers: " + error.message);
+        } else if (data) {
+          setCustomers(data as CustomerSummary[]);
+        }
+      } catch {
+        setCustomerLoadError("Unexpected error loading customers.");
+      } finally {
+        setIsLoadingCustomers(false);
+      }
+    };
+    loadCustomers();
+  }, []);
+
+  const selectedCustomer = useMemo(
+    () => customers.find((c) => c.id === customerId) ?? null,
+    [customers, customerId]
+  );
+
+  const totals = useMemo(() => calculateDocumentTotals(items), [items]);
+
+  const updateItem = (tempId: string, field: keyof LineItemInput, value: string) => {
+    setItems((prev) =>
+      prev.map((item) =>
+        item.tempId === tempId ? { ...item, [field]: value } : item
+      )
+    );
+  };
+
+  const addItem = () => {
+    setItems((prev) => [...prev, createEmptyItem()]);
+  };
+
+  const removeItem = (tempId: string) => {
+    if (items.length <= 1) return;
+    setItems((prev) => prev.filter((item) => item.tempId !== tempId));
+  };
+
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setErrorMessage(null);
+
+    if (!customerId) {
+      setErrorMessage("Please select a customer.");
+      return;
+    }
+
+    if (!issueDate) {
+      setErrorMessage("Issue date is required.");
+      return;
+    }
+
+    if (secondaryDate && secondaryDate < issueDate) {
+      setErrorMessage(`${secondaryDateLabel} cannot be earlier than Issue Date.`);
+      return;
+    }
+
+    const validation = validateAndPrepareItems(items);
+    if (!validation.valid) {
+      setErrorMessage(validation.error);
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const supabase = createClient();
+
+      if (!documentId) {
+        // Atomic server-side creation RPC (generates document number + recalculates totals)
+        const payloadItems = validation.items.map((item) => ({
+          description: item.description,
+          quantity: item.quantity,
+          unit: item.unit,
+          unit_price: item.unit_price,
+          discount_percent: item.discount_percent,
+          tax_percent: item.tax_percent,
+        }));
+
+        const rpcName = type === "quotation" ? "create_quotation" : "create_invoice";
+        const rpcParams =
+          type === "quotation"
+            ? {
+                p_customer_id: customerId,
+                p_issue_date: issueDate,
+                p_valid_until: secondaryDate || null,
+                p_currency: currency,
+                p_notes: notes.trim() || null,
+                p_terms: terms.trim() || null,
+                p_items: payloadItems,
+              }
+            : {
+                p_customer_id: customerId,
+                p_issue_date: issueDate,
+                p_due_date: secondaryDate || null,
+                p_currency: currency,
+                p_notes: notes.trim() || null,
+                p_terms: terms.trim() || null,
+                p_items: payloadItems,
+              };
+
+        const { data: savedId, error } = await supabase.rpc(rpcName, rpcParams);
+        if (error) {
+          setErrorMessage(error.message || `Failed to save ${label.toLowerCase()}.`);
+          setIsSaving(false);
+          return;
+        }
+
+        router.push(`${listPath}/${savedId}`);
+        router.refresh();
+        return;
+      }
+
+      // Edit existing Draft document + authoritative server-side totals recalculation
+      const customer = customers.find((c) => c.id === customerId);
+      if (!customer) {
+        setErrorMessage("Selected customer not found.");
+        setIsSaving(false);
+        return;
+      }
+
+      const parentTable = type === "quotation" ? "quotations" : "invoices";
+      const itemsTable = type === "quotation" ? "quotation_items" : "invoice_items";
+      const fkColumn = type === "quotation" ? "quotation_id" : "invoice_id";
+
+      const headerUpdate =
+        type === "quotation"
+          ? {
+              customer_id: customer.id,
+              customer_name: customer.name,
+              customer_phone: customer.phone,
+              issue_date: issueDate,
+              valid_until: secondaryDate || null,
+              currency,
+              notes: notes.trim() || null,
+              terms: terms.trim() || null,
+            }
+          : {
+              customer_id: customer.id,
+              customer_name: customer.name,
+              customer_phone: customer.phone,
+              issue_date: issueDate,
+              due_date: secondaryDate || null,
+              currency,
+              notes: notes.trim() || null,
+              terms: terms.trim() || null,
+            };
+
+      const { error: headerErr } = await supabase
+        .from(parentTable)
+        .update(headerUpdate)
+        .eq("id", documentId)
+        .eq("status", "Draft");
+
+      if (headerErr) {
+        setErrorMessage(headerErr.message || `Failed to update draft ${label.toLowerCase()}.`);
+        setIsSaving(false);
+        return;
+      }
+
+      const { error: delItemsErr } = await supabase
+        .from(itemsTable)
+        .delete()
+        .eq(fkColumn, documentId);
+
+      if (delItemsErr) {
+        setErrorMessage(delItemsErr.message || "Failed to update line items.");
+        setIsSaving(false);
+        return;
+      }
+
+      const rowsToInsert = validation.items.map((item) => ({
+        [fkColumn]: documentId,
+        description: item.description,
+        quantity: item.quantity,
+        unit: item.unit,
+        unit_price: item.unit_price,
+        discount_percent: item.discount_percent,
+        tax_percent: item.tax_percent,
+        line_subtotal: item.line_subtotal,
+        line_discount: item.line_discount,
+        line_tax: item.line_tax,
+        line_total: item.line_total,
+      }));
+
+      const { error: insItemsErr } = await supabase
+        .from(itemsTable)
+        .insert(rowsToInsert);
+
+      if (insItemsErr) {
+        setErrorMessage(insItemsErr.message || "Failed to save line items.");
+        setIsSaving(false);
+        return;
+      }
+
+      // Authoritative server-side recalculation of all line and document totals
+      const recalcRpc =
+        type === "quotation"
+          ? "recalculate_quotation_totals"
+          : "recalculate_invoice_totals";
+      const recalcParam =
+        type === "quotation"
+          ? { p_quotation_id: documentId }
+          : { p_invoice_id: documentId };
+
+      const { error: recalcErr } = await supabase.rpc(recalcRpc, recalcParam);
+      if (recalcErr) {
+        setErrorMessage(recalcErr.message || "Failed to recalculate totals.");
+        setIsSaving(false);
+        return;
+      }
+
+      router.push(`${listPath}/${documentId}`);
+      router.refresh();
+    } catch {
+      setErrorMessage("An unexpected error occurred while saving. Please try again.");
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6">
+      {errorMessage && (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300"
+        >
+          {errorMessage}
+        </div>
+      )}
+
+      {/* Header Details Card */}
+      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-[#303036] dark:bg-[#18181b]">
+        <h2 className="mb-4 text-lg font-semibold text-slate-900 dark:text-white">
+          {isEdit
+            ? `Edit Draft ${label} (${initialData?.documentNumber})`
+            : `${label} Details`}
+        </h2>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {/* Customer Selector */}
+          <div className="sm:col-span-2">
+            <label
+              htmlFor="billing-customer"
+              className="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+            >
+              Customer *
+            </label>
+            {isLoadingCustomers ? (
+              <div className="h-10 animate-pulse rounded-lg bg-slate-200 dark:bg-[#27272a]" />
+            ) : customerLoadError ? (
+              <p className="text-sm text-red-600 dark:text-red-400">{customerLoadError}</p>
+            ) : customers.length === 0 ? (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
+                No customers found.{" "}
+                <Link href="/" className="font-semibold underline">
+                  Add a customer on the Dashboard first.
+                </Link>
+              </div>
+            ) : (
+              <select
+                id="billing-customer"
+                value={customerId}
+                disabled={isSaving}
+                onChange={(e) => setCustomerId(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:opacity-60 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+              >
+                <option value="">Select customer...</option>
+                {customers.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} ({c.phone})
+                  </option>
+                ))}
+              </select>
+            )}
+
+            {selectedCustomer && (
+              <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+                Snapshot: <strong className="text-slate-700 dark:text-slate-200">{selectedCustomer.name}</strong> • {selectedCustomer.phone}
+              </p>
+            )}
+          </div>
+
+          {/* Issue Date */}
+          <div>
+            <label
+              htmlFor="billing-issue-date"
+              className="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+            >
+              Issue Date *
+            </label>
+            <input
+              id="billing-issue-date"
+              type="date"
+              value={issueDate}
+              disabled={isSaving}
+              onChange={(e) => setIssueDate(e.target.value)}
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:opacity-60 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white dark:[color-scheme:dark]"
+            />
+          </div>
+
+          {/* Valid Until / Due Date */}
+          <div>
+            <label
+              htmlFor="billing-secondary-date"
+              className="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+            >
+              {secondaryDateLabel}
+            </label>
+            <input
+              id="billing-secondary-date"
+              type="date"
+              value={secondaryDate}
+              disabled={isSaving}
+              onChange={(e) => setSecondaryDate(e.target.value)}
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:opacity-60 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white dark:[color-scheme:dark]"
+            />
+          </div>
+
+          {/* Currency */}
+          <div>
+            <label
+              htmlFor="billing-currency"
+              className="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+            >
+              Currency
+            </label>
+            <select
+              id="billing-currency"
+              value={currency}
+              disabled={isSaving}
+              onChange={(e) => setCurrency(e.target.value)}
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:opacity-60 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+            >
+              {SUPPORTED_CURRENCIES.map((code) => (
+                <option key={code} value={code}>
+                  {code}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </div>
+
+      {/* Line Items Card */}
+      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-[#303036] dark:bg-[#18181b]">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+              Line Items
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              All amounts are calculated using exact decimal arithmetic and recalculated authoritatively on save.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={isSaving}
+            onClick={addItem}
+            className="rounded-lg bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-60 dark:bg-blue-950 dark:text-blue-300 dark:hover:bg-blue-900"
+          >
+            + Add Line Item
+          </button>
+        </div>
+
+        <div className="space-y-4">
+          {items.map((item, index) => {
+            const calc = calculateLineAmounts({
+              quantity: item.quantity,
+              unit_price: item.unit_price,
+              discount_percent: item.discount_percent,
+              tax_percent: item.tax_percent,
+            });
+
+            return (
+              <div
+                key={item.tempId}
+                className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-[#303036] dark:bg-[#202024]"
+              >
+                <div className="mb-3 flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Item #{index + 1}
+                  </span>
+                  {items.length > 1 && (
+                    <button
+                      type="button"
+                      disabled={isSaving}
+                      onClick={() => removeItem(item.tempId)}
+                      className="text-xs font-medium text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-12">
+                  <div className="sm:col-span-4">
+                    <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+                      Description *
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Service or product description"
+                      value={item.description}
+                      disabled={isSaving}
+                      onChange={(e) => updateItem(item.tempId, "description", e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm outline-none focus:border-blue-500 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+                      Qty *
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      min="0.001"
+                      value={item.quantity}
+                      disabled={isSaving}
+                      onChange={(e) => updateItem(item.tempId, "quantity", e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-blue-500 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-1">
+                    <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+                      Unit
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="hrs"
+                      value={item.unit}
+                      disabled={isSaving}
+                      onChange={(e) => updateItem(item.tempId, "unit", e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-blue-500 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+                      Unit Price *
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={item.unit_price}
+                      disabled={isSaving}
+                      onChange={(e) => updateItem(item.tempId, "unit_price", e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-blue-500 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-1">
+                    <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+                      Disc %
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      min="0"
+                      max="100"
+                      value={item.discount_percent}
+                      disabled={isSaving}
+                      onChange={(e) => updateItem(item.tempId, "discount_percent", e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm outline-none focus:border-blue-500 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+                      Tax %
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      min="0"
+                      max="100"
+                      value={item.tax_percent}
+                      disabled={isSaving}
+                      onChange={(e) => updateItem(item.tempId, "tax_percent", e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-blue-500 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+                    />
+                  </div>
+                </div>
+
+                {/* Live Line Breakdown */}
+                <div className="mt-3 flex flex-wrap items-center justify-end gap-x-5 gap-y-1 border-t border-slate-200/80 pt-2.5 text-xs text-slate-600 dark:border-[#303036] dark:text-slate-400">
+                  <span>Subtotal: {formatCurrency(calc.lineSubtotal.toNumber(), currency)}</span>
+                  <span>Discount: -{formatCurrency(calc.lineDiscount.toNumber(), currency)}</span>
+                  <span>Tax: +{formatCurrency(calc.lineTax.toNumber(), currency)}</span>
+                  <span className="font-bold text-slate-900 dark:text-white">
+                    Line Total: {formatCurrency(calc.lineTotal.toNumber(), currency)}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Summary Totals */}
+        <div className="mt-6 flex justify-end">
+          <div className="w-full max-w-sm space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm dark:border-[#303036] dark:bg-[#111113]">
+            <div className="flex justify-between text-slate-600 dark:text-slate-300">
+              <span>Subtotal</span>
+              <span>{formatCurrency(totals.subtotal, currency)}</span>
+            </div>
+            <div className="flex justify-between text-slate-600 dark:text-slate-300">
+              <span>Discount</span>
+              <span>- {formatCurrency(totals.discount_amount, currency)}</span>
+            </div>
+            <div className="flex justify-between text-slate-600 dark:text-slate-300">
+              <span>Tax</span>
+              <span>+ {formatCurrency(totals.tax_amount, currency)}</span>
+            </div>
+            <div className="flex justify-between border-t border-slate-200 pt-2 text-base font-bold text-blue-700 dark:border-[#303036] dark:text-blue-400">
+              <span>Grand Total</span>
+              <span>{formatCurrency(totals.total, currency)}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Notes & Terms Card */}
+      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-[#303036] dark:bg-[#18181b]">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label
+              htmlFor="billing-notes"
+              className="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+            >
+              Notes
+            </label>
+            <textarea
+              id="billing-notes"
+              rows={3}
+              placeholder="Optional notes visible to the customer..."
+              value={notes}
+              disabled={isSaving}
+              onChange={(e) => setNotes(e.target.value)}
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:opacity-60 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="billing-terms"
+              className="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+            >
+              Terms & Conditions
+            </label>
+            <textarea
+              id="billing-terms"
+              rows={3}
+              placeholder="Optional payment or service terms..."
+              value={terms}
+              disabled={isSaving}
+              onChange={(e) => setTerms(e.target.value)}
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:opacity-60 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Actions */}
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        <Link
+          href={documentId ? `${listPath}/${documentId}` : listPath}
+          className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white dark:hover:bg-[#3f3f46]"
+        >
+          Cancel
+        </Link>
+        <button
+          type="submit"
+          disabled={isSaving || customers.length === 0}
+          className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+        >
+          {isSaving
+            ? "Saving..."
+            : isEdit
+            ? `Save Draft ${label}`
+            : `Create Draft ${label}`}
+        </button>
+      </div>
+    </form>
+  );
+}

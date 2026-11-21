@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
@@ -766,11 +767,34 @@ export default function Home() {
       }`}
     >
       {/* Header */}
-      <header className="border-b border-slate-200 bg-white px-8 py-5 dark:border-[#303036] dark:bg-[#111113]">
-        <div className="mx-auto flex max-w-6xl items-center justify-between">
-          <h1 className="text-2xl font-bold tracking-tight text-blue-700">
-            Beaconix
-          </h1>
+      <header className="border-b border-slate-200 bg-white px-4 py-4 sm:px-8 dark:border-[#303036] dark:bg-[#111113]">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-6">
+            <h1 className="text-2xl font-bold tracking-tight text-blue-700 dark:text-blue-500">
+              Beaconix
+            </h1>
+
+            <nav aria-label="Primary navigation" className="flex items-center gap-1">
+              <Link
+                href="/"
+                className="rounded-lg bg-blue-50 px-3 py-1.5 text-sm font-medium text-blue-700 dark:bg-blue-950/60 dark:text-blue-300"
+              >
+                Dashboard
+              </Link>
+              <Link
+                href="/quotations"
+                className="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-[#27272a] dark:hover:text-white"
+              >
+                Quotations
+              </Link>
+              <Link
+                href="/invoices"
+                className="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-[#27272a] dark:hover:text-white"
+              >
+                Invoices
+              </Link>
+            </nav>
+          </div>
 
           <div className="flex items-center gap-3">
             {userName && (

@@ -1,0 +1,441 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/client";
+import AppHeader, { useBeaconixTheme } from "@/components/AppHeader";
+import StatusBadge from "@/components/billing/StatusBadge";
+import {
+  formatCurrency,
+  getEffectiveInvoiceStatus,
+  getTodayLocalDateString,
+} from "@/lib/billing/calculations";
+import type { InvoiceRecord, InvoiceStatus } from "@/lib/billing/types";
+
+const PAGE_SIZE = 10;
+
+export default function InvoicesPage() {
+  const { isDarkMode, toggleDarkMode } = useBeaconixTheme();
+
+  const [invoices, setInvoices] = useState<InvoiceRecord[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  // Filters & sorting
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"All" | InvoiceStatus>("All");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [sortBy, setSortBy] = useState<"date_desc" | "date_asc" | "amount_desc" | "amount_asc">(
+    "date_desc"
+  );
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const [reloadTick, setReloadTick] = useState(0);
+
+  const fetchInvoices = () => {
+    setIsLoading(true);
+    setFetchError(null);
+    setReloadTick((t) => t + 1);
+  };
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        const supabase = createClient();
+        const { data, error } = await supabase
+          .from("invoices")
+          .select("*")
+          .order("issue_date", { ascending: false })
+          .order("created_at", { ascending: false });
+
+        if (!active) return;
+        if (error) {
+          setFetchError("Unable to load invoices: " + error.message);
+        } else if (data) {
+          setInvoices(data as InvoiceRecord[]);
+        }
+      } catch {
+        if (active) {
+          setFetchError("An unexpected error occurred while loading invoices.");
+        }
+      } finally {
+        if (active) {
+          setIsLoading(false);
+        }
+      }
+    };
+    load();
+    return () => {
+      active = false;
+    };
+  }, [reloadTick]);
+
+  const todayStr = getTodayLocalDateString();
+
+  const filteredAndSorted = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+
+    const filtered = invoices.filter((item) => {
+      const effectiveStatus = getEffectiveInvoiceStatus(
+        item.status,
+        item.due_date,
+        todayStr
+      );
+
+      if (statusFilter !== "All" && effectiveStatus !== statusFilter) {
+        return false;
+      }
+
+      if (q) {
+        const matchesNumber = item.invoice_number.toLowerCase().includes(q);
+        const matchesCustomer = item.customer_name.toLowerCase().includes(q);
+        if (!matchesNumber && !matchesCustomer) return false;
+      }
+
+      if (dateFrom && item.issue_date < dateFrom) return false;
+      if (dateTo && item.issue_date > dateTo) return false;
+
+      return true;
+    });
+
+    return filtered.sort((a, b) => {
+      switch (sortBy) {
+        case "date_asc":
+          return a.issue_date.localeCompare(b.issue_date);
+        case "amount_desc":
+          return Number(b.total) - Number(a.total);
+        case "amount_asc":
+          return Number(a.total) - Number(b.total);
+        case "date_desc":
+        default:
+          return b.issue_date.localeCompare(a.issue_date);
+      }
+    });
+  }, [invoices, searchQuery, statusFilter, dateFrom, dateTo, sortBy, todayStr]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredAndSorted.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginated = filteredAndSorted.slice(
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE
+  );
+
+  const handleDeleteDraft = async (invoice: InvoiceRecord) => {
+    if (invoice.status !== "Draft" || deletingId) return;
+    const confirmed = window.confirm(
+      `Are you sure you want to delete draft invoice ${invoice.invoice_number}?`
+    );
+    if (!confirmed) return;
+
+    setDeletingId(invoice.id);
+    try {
+      const supabase = createClient();
+      const { error: itemsErr } = await supabase
+        .from("invoice_items")
+        .delete()
+        .eq("invoice_id", invoice.id);
+
+      if (itemsErr) {
+        alert("Failed to delete invoice items: " + itemsErr.message);
+        return;
+      }
+
+      const { error } = await supabase
+        .from("invoices")
+        .delete()
+        .eq("id", invoice.id)
+        .eq("status", "Draft");
+
+      if (error) {
+        alert("Failed to delete draft invoice: " + error.message);
+      } else {
+        setInvoices((prev) => prev.filter((item) => item.id !== invoice.id));
+      }
+    } catch {
+      alert("Unexpected error while deleting invoice.");
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  return (
+    <div
+      className={`min-h-screen ${
+        isDarkMode
+          ? "dark bg-[#09090b] text-[#f4f4f5]"
+          : "bg-slate-50 text-slate-900"
+      }`}
+    >
+      <AppHeader isDarkMode={isDarkMode} onToggleDarkMode={toggleDarkMode} />
+
+      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-8">
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-blue-600">
+              Billing & Receivables
+            </p>
+            <h1 className="mt-1 text-3xl font-bold tracking-tight">Invoices</h1>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              Issue invoices directly or from accepted quotations, and generate PDFs.
+            </p>
+          </div>
+
+          <Link
+            href="/invoices/new"
+            className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+          >
+            + New Invoice
+          </Link>
+        </div>
+
+        {/* Filters Bar */}
+        <div className="mb-6 rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-[#303036] dark:bg-[#18181b]">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <input
+              type="text"
+              placeholder="Search invoice # or customer..."
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+            />
+
+            <select
+              aria-label="Filter by status"
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value as "All" | InvoiceStatus);
+                setCurrentPage(1);
+              }}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+            >
+              <option value="All">All Statuses</option>
+              <option value="Draft">Draft</option>
+              <option value="Sent">Sent</option>
+              <option value="Overdue">Overdue</option>
+              <option value="Paid">Paid</option>
+              <option value="Partially Paid">Partially Paid</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+
+            <input
+              type="date"
+              aria-label="Issue date from"
+              value={dateFrom}
+              onChange={(e) => {
+                setDateFrom(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white dark:[color-scheme:dark]"
+            />
+
+            <input
+              type="date"
+              aria-label="Issue date to"
+              value={dateTo}
+              onChange={(e) => {
+                setDateTo(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white dark:[color-scheme:dark]"
+            />
+
+            <select
+              aria-label="Sort invoices"
+              value={sortBy}
+              onChange={(e) =>
+                setSortBy(
+                  e.target.value as
+                    | "date_desc"
+                    | "date_asc"
+                    | "amount_desc"
+                    | "amount_asc"
+                )
+              }
+              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+            >
+              <option value="date_desc">Newest First</option>
+              <option value="date_asc">Oldest First</option>
+              <option value="amount_desc">Amount: High to Low</option>
+              <option value="amount_asc">Amount: Low to High</option>
+            </select>
+          </div>
+        </div>
+
+        {/* List / States */}
+        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-[#303036] dark:bg-[#18181b]">
+          {isLoading ? (
+            <div className="space-y-3 p-6">
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                Loading invoices...
+              </p>
+              <div className="h-12 animate-pulse rounded-lg bg-slate-100 dark:bg-[#27272a]" />
+              <div className="h-12 animate-pulse rounded-lg bg-slate-100 dark:bg-[#27272a]" />
+            </div>
+          ) : fetchError ? (
+            <div className="p-6">
+              <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
+                <p>{fetchError}</p>
+                <button
+                  type="button"
+                  onClick={fetchInvoices}
+                  className="mt-2 font-semibold underline"
+                >
+                  Retry
+                </button>
+              </div>
+            </div>
+          ) : invoices.length === 0 ? (
+            <div className="p-12 text-center">
+              <p className="text-base font-semibold text-slate-800 dark:text-slate-200">
+                No invoices yet
+              </p>
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                Create an invoice directly or convert an accepted quotation.
+              </p>
+              <Link
+                href="/invoices/new"
+                className="mt-4 inline-block rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+              >
+                + Create Invoice
+              </Link>
+            </div>
+          ) : filteredAndSorted.length === 0 ? (
+            <div className="p-10 text-center">
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                No invoices match your current filters.
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wider text-slate-500 dark:border-[#303036] dark:bg-[#111113] dark:text-slate-400">
+                  <tr>
+                    <th className="px-4 py-3">Invoice #</th>
+                    <th className="px-4 py-3">Customer</th>
+                    <th className="px-4 py-3">Issue Date</th>
+                    <th className="px-4 py-3">Due Date</th>
+                    <th className="px-4 py-3 text-right">Total</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 dark:divide-[#27272a]">
+                  {paginated.map((invoice) => {
+                    const effectiveStatus = getEffectiveInvoiceStatus(
+                      invoice.status,
+                      invoice.due_date,
+                      todayStr
+                    );
+                    const isDeletingThis = deletingId === invoice.id;
+
+                    return (
+                      <tr
+                        key={invoice.id}
+                        className="hover:bg-slate-50/80 dark:hover:bg-[#202024]"
+                      >
+                        <td className="px-4 py-3 font-mono font-semibold text-blue-700 dark:text-blue-400">
+                          <Link href={`/invoices/${invoice.id}`} className="hover:underline">
+                            {invoice.invoice_number}
+                          </Link>
+                        </td>
+                        <td className="px-4 py-3">
+                          <p className="font-medium text-slate-900 dark:text-white">
+                            {invoice.customer_name}
+                          </p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">
+                            {invoice.customer_phone}
+                          </p>
+                        </td>
+                        <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
+                          {invoice.issue_date}
+                        </td>
+                        <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
+                          {invoice.due_date || "—"}
+                        </td>
+                        <td className="px-4 py-3 text-right font-semibold text-slate-900 dark:text-white">
+                          {formatCurrency(invoice.total, invoice.currency)}
+                          <span className="ml-1 text-[11px] font-normal text-slate-400">
+                            {invoice.currency}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          <StatusBadge status={effectiveStatus} />
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <div className="flex items-center justify-end gap-2">
+                            <Link
+                              href={`/invoices/${invoice.id}`}
+                              className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-200 dark:bg-[#27272a] dark:text-slate-200 dark:hover:bg-[#3f3f46]"
+                            >
+                              View
+                            </Link>
+                            {invoice.status === "Draft" && (
+                              <>
+                                <Link
+                                  href={`/invoices/${invoice.id}/edit`}
+                                  className="rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100 dark:bg-blue-950 dark:text-blue-300"
+                                >
+                                  Edit
+                                </Link>
+                                <button
+                                  type="button"
+                                  disabled={isDeletingThis}
+                                  onClick={() => handleDeleteDraft(invoice)}
+                                  className="rounded-lg bg-red-50 px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-100 disabled:opacity-60 dark:bg-red-950 dark:text-red-300"
+                                >
+                                  {isDeletingThis ? "..." : "Delete"}
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {/* Pagination */}
+          {filteredAndSorted.length > PAGE_SIZE && (
+            <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-xs text-slate-600 dark:border-[#303036] dark:text-slate-400">
+              <span>
+                Showing {(safePage - 1) * PAGE_SIZE + 1}–
+                {Math.min(safePage * PAGE_SIZE, filteredAndSorted.length)} of{" "}
+                {filteredAndSorted.length}
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  className="rounded border border-slate-300 px-2.5 py-1 disabled:opacity-50 dark:border-[#52525b]"
+                >
+                  Previous
+                </button>
+                <span>
+                  Page {safePage} of {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  className="rounded border border-slate-300 px-2.5 py-1 disabled:opacity-50 dark:border-[#52525b]"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}

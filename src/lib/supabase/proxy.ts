@@ -41,8 +41,15 @@ export async function updateSession(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
 
-  // 1. Protect Dashboard (/): unauthenticated users are redirected to /login
-  if (!isAuthenticated && pathname === "/") {
+  // 1. Protect authenticated app routes (/, /quotations, /invoices): redirect unauthenticated users to /login
+  const isProtectedRoute =
+    pathname === "/" ||
+    pathname === "/quotations" ||
+    pathname.startsWith("/quotations/") ||
+    pathname === "/invoices" ||
+    pathname.startsWith("/invoices/");
+
+  if (!isAuthenticated && isProtectedRoute) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     const redirectResponse = NextResponse.redirect(url);
