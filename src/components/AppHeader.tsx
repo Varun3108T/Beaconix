@@ -62,6 +62,11 @@ export default function AppHeader({ userName: propUserName }: AppHeaderProps) {
       label: "Payments",
       active: pathname === "/payments" || pathname.startsWith("/payments/"),
     },
+    {
+      href: "/reports",
+      label: "Reports",
+      active: pathname === "/reports" || pathname.startsWith("/reports/"),
+    },
   ];
 
   return (

@@ -41,7 +41,7 @@ export async function updateSession(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
 
-  // 1. Protect authenticated app routes (/, /quotations, /invoices, /payments): redirect unauthenticated users to /login
+  // 1. Protect authenticated app routes (/, /quotations, /invoices, /payments, /reports): redirect unauthenticated users to /login
   const isProtectedRoute =
     pathname === "/" ||
     pathname === "/quotations" ||
@@ -49,7 +49,9 @@ export async function updateSession(request: NextRequest) {
     pathname === "/invoices" ||
     pathname.startsWith("/invoices/") ||
     pathname === "/payments" ||
-    pathname.startsWith("/payments/");
+    pathname.startsWith("/payments/") ||
+    pathname === "/reports" ||
+    pathname.startsWith("/reports/");
 
   if (!isAuthenticated && isProtectedRoute) {
     const url = request.nextUrl.clone();

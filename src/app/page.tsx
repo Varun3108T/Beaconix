@@ -793,6 +793,12 @@ export default function Home() {
               >
                 Payments
               </Link>
+              <Link
+                href="/reports"
+                className="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-[#27272a] dark:hover:text-white"
+              >
+                Reports
+              </Link>
             </nav>
           </div>
 
