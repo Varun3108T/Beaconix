@@ -1,8 +1,26 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { Suspense, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { getAuthCallbackErrorMessage } from "@/lib/auth/redirect";
+
+function CallbackErrorBanner({ suppressed }: { suppressed: boolean }) {
+  const searchParams = useSearchParams();
+  if (suppressed) return null;
+  const callbackError = getAuthCallbackErrorMessage(searchParams.get("error"));
+  if (!callbackError) return null;
+
+  return (
+    <div
+      role="alert"
+      className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300"
+    >
+      <p className="font-medium">{callbackError}</p>
+    </div>
+  );
+}
 
 export default function SignupPage() {
   const [fullName, setFullName] = useState("");
@@ -124,6 +142,12 @@ export default function SignupPage() {
               Start managing customers and jobs in one place.
             </p>
           </div>
+
+          <Suspense fallback={null}>
+            <CallbackErrorBanner
+              suppressed={Boolean(errorMessage || successMessage)}
+            />
+          </Suspense>
 
           {/* Error Banner */}
           {errorMessage && (
