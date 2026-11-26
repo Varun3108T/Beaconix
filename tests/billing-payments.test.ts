@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  calculateBalanceAfterPayment,
+  calculatePaymentMetricsByCurrency,
   calculateDocumentTotals,
   calculateInvoicePaymentSummary,
   calculateLineAmounts,
@@ -196,4 +198,45 @@ test("Quotation & Invoice PDF generation succeeds cleanly", () => {
     terms: null,
   });
   assert.ok(doc.output("arraybuffer").byteLength > 500);
+});
+
+test("Receipt balance is the historical balance right after that payment, not the current balance", () => {
+  const payments = [
+    { id: "p2", payment_number: "PAY-00002", amount: 600, status: "Completed" as const, payment_date: "2026-11-05", created_at: "2026-11-05T10:00:00Z" },
+    { id: "p1", payment_number: "PAY-00001", amount: 400, status: "Completed" as const, payment_date: "2026-11-01", created_at: "2026-11-01T10:00:00Z" },
+    { id: "p0", payment_number: "PAY-00000", amount: 100, status: "Reversed" as const, payment_date: "2026-10-30", created_at: "2026-10-30T10:00:00Z" },
+  ];
+  assert.equal(calculateBalanceAfterPayment(1000, payments, "p1"), 600);
+  assert.equal(calculateBalanceAfterPayment(1000, payments, "p2"), 0);
+  assert.equal(calculateBalanceAfterPayment(1000, payments, "p0"), null);
+
+  // Same-day payments are ordered by created_at
+  const sameDay = [
+    { id: "b", amount: "0.20", status: "Completed" as const, payment_date: "2026-11-01", created_at: "2026-11-01T12:00:00Z" },
+    { id: "a", amount: "0.10", status: "Completed" as const, payment_date: "2026-11-01", created_at: "2026-11-01T09:00:00Z" },
+  ];
+  assert.equal(calculateBalanceAfterPayment("0.30", sameDay, "a"), 0.2);
+  assert.equal(calculateBalanceAfterPayment("0.30", sameDay, "b"), 0);
+});
+
+test("Payment KPIs are isolated per currency and never mix INR with USD", () => {
+  const metrics = calculatePaymentMetricsByCurrency(
+    [
+      { id: "i1", currency: "INR", total: 1000, status: "Partially Paid", due_date: "2026-11-01" },
+      { id: "i2", currency: "USD", total: 200, status: "Paid", due_date: null },
+      { id: "i3", currency: "INR", total: 500, status: "Draft", due_date: null },
+      { id: "i4", currency: "USD", total: 50, status: "Sent", due_date: "2026-12-31" },
+    ],
+    [
+      { invoice_id: "i1", amount: 250, status: "Completed" },
+      { invoice_id: "i1", amount: 100, status: "Reversed" },
+      { invoice_id: "i2", amount: 200, status: "Completed" },
+    ],
+    "2026-11-20"
+  );
+
+  assert.deepEqual(metrics, [
+    { currency: "INR", totalReceived: 250, totalOutstanding: 750, paidInvoicesCount: 0, partiallyPaidInvoicesCount: 1, overduePartiallyPaidCount: 1 },
+    { currency: "USD", totalReceived: 200, totalOutstanding: 50, paidInvoicesCount: 1, partiallyPaidInvoicesCount: 0, overduePartiallyPaidCount: 0 },
+  ]);
 });

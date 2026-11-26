@@ -393,3 +393,134 @@ export function validatePaymentInput(input: {
 
   return { valid: true, normalizedAmount: normalizedAmt.toNumber() };
 }
+
+type ChronologicalPayment = {
+  id: string;
+  amount: number | string;
+  status: PaymentStatus;
+  payment_date: string;
+  created_at?: string | null;
+  payment_number?: string | null;
+};
+
+function comparePaymentsChronologically(a: ChronologicalPayment, b: ChronologicalPayment): number {
+  return (
+    a.payment_date.localeCompare(b.payment_date) ||
+    (a.created_at ?? "").localeCompare(b.created_at ?? "") ||
+    (a.payment_number ?? "").localeCompare(b.payment_number ?? "") ||
+    a.id.localeCompare(b.id)
+  );
+}
+
+/**
+ * Historical invoice balance remaining immediately after a given payment.
+ * Sums Completed payments up to and including the target payment, ordered by
+ * (payment_date, created_at, payment_number, id). Reversed payments are excluded.
+ * Returns null if the target payment is not a Completed payment in the list.
+ */
+export function calculateBalanceAfterPayment(
+  invoiceTotalRaw: number | string,
+  payments: ChronologicalPayment[],
+  targetPaymentId: string
+): number | null {
+  const completed = payments
+    .filter((p) => p.status === "Completed")
+    .slice()
+    .sort(comparePaymentsChronologically);
+
+  const targetIndex = completed.findIndex((p) => p.id === targetPaymentId);
+  if (targetIndex === -1) return null;
+
+  const invoiceTotal = round2(parseDecimal(invoiceTotalRaw) ?? new Decimal(0));
+  let paid = new Decimal(0);
+  for (let i = 0; i <= targetIndex; i++) {
+    const amt = parseDecimal(completed[i].amount);
+    if (amt && amt.gt(0)) paid = paid.plus(round2(amt));
+  }
+
+  const remaining = round2(invoiceTotal.minus(paid));
+  return remaining.lt(0) ? 0 : remaining.toNumber();
+}
+
+export type CurrencyPaymentMetrics = {
+  currency: string;
+  totalReceived: number;
+  totalOutstanding: number;
+  paidInvoicesCount: number;
+  partiallyPaidInvoicesCount: number;
+  overduePartiallyPaidCount: number;
+};
+
+/**
+ * Per-currency payment KPIs. Amounts in different currencies are never summed together.
+ */
+export function calculatePaymentMetricsByCurrency(
+  invoices: Array<{
+    id: string;
+    currency: string;
+    total: number | string;
+    status: InvoiceStatus;
+    due_date: string | null;
+  }>,
+  payments: Array<{ invoice_id: string; amount: number | string; status: PaymentStatus }>,
+  todayStr = getTodayLocalDateString()
+): CurrencyPaymentMetrics[] {
+  const paymentsByInvoice = new Map<string, Array<{ amount: number | string; status: PaymentStatus }>>();
+  for (const p of payments) {
+    const list = paymentsByInvoice.get(p.invoice_id) ?? [];
+    list.push(p);
+    paymentsByInvoice.set(p.invoice_id, list);
+  }
+
+  const acc = new Map<
+    string,
+    { received: Decimal; outstanding: Decimal; paid: number; partial: number; overduePartial: number }
+  >();
+  const bucket = (code: string) => {
+    let entry = acc.get(code);
+    if (!entry) {
+      entry = { received: new Decimal(0), outstanding: new Decimal(0), paid: 0, partial: 0, overduePartial: 0 };
+      acc.set(code, entry);
+    }
+    return entry;
+  };
+
+  for (const inv of invoices) {
+    const code = (inv.currency || "INR").trim().toUpperCase();
+    const invPayments = paymentsByInvoice.get(inv.id) ?? [];
+
+    // Collections count for every invoice (including later-cancelled ones only if payments remain Completed)
+    for (const p of invPayments) {
+      if (p.status !== "Completed") continue;
+      const amt = parseDecimal(p.amount);
+      if (amt && amt.gt(0)) bucket(code).received = bucket(code).received.plus(round2(amt));
+    }
+
+    if (inv.status === "Draft" || inv.status === "Cancelled") continue;
+    const entry = bucket(code);
+    const summary = calculateInvoicePaymentSummary(inv.total, invPayments);
+
+    if (summary.outstandingBalance <= 0 && summary.invoiceTotal > 0) {
+      entry.paid += 1;
+    } else {
+      entry.outstanding = entry.outstanding.plus(summary.outstandingBalance);
+      if (summary.totalPaid > 0) {
+        entry.partial += 1;
+        if (getEffectiveInvoiceStatus(inv.status, inv.due_date, todayStr) === "Overdue") {
+          entry.overduePartial += 1;
+        }
+      }
+    }
+  }
+
+  return Array.from(acc.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([currency, e]) => ({
+      currency,
+      totalReceived: round2(e.received).toNumber(),
+      totalOutstanding: round2(e.outstanding).toNumber(),
+      paidInvoicesCount: e.paid,
+      partiallyPaidInvoicesCount: e.partial,
+      overduePartiallyPaidCount: e.overduePartial,
+    }));
+}

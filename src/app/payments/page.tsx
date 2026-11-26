@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import Decimal from "decimal.js";
 import { createClient } from "@/lib/supabase/client";
 import AppHeader from "@/components/AppHeader";
 import RecordPaymentModal, {
@@ -11,10 +10,10 @@ import RecordPaymentModal, {
 import ReversePaymentModal from "@/components/billing/ReversePaymentModal";
 import ReceiptPreviewModal from "@/components/billing/ReceiptPreviewModal";
 import {
+  calculateBalanceAfterPayment,
   calculateInvoicePaymentSummary,
+  calculatePaymentMetricsByCurrency,
   formatCurrency,
-  getEffectiveInvoiceStatus,
-  getTodayLocalDateString,
 } from "@/lib/billing/calculations";
 import {
   downloadPaymentReceiptPdf,
@@ -122,59 +121,24 @@ export default function PaymentsPage() {
     return map;
   }, [payments]);
 
-  // Dashboard metrics (exact decimal.js sums)
-  const metrics = useMemo(() => {
-    let totalReceived = new Decimal(0);
-    let totalOutstanding = new Decimal(0);
-    let paidInvoicesCount = 0;
-    let partiallyPaidInvoicesCount = 0;
-    let overduePartiallyPaidCount = 0;
-
-    const primaryCurrency = invoices[0]?.currency ?? "INR";
-    const todayStr = getTodayLocalDateString();
-
-    for (const p of payments) {
-      if (p.status === "Completed") {
-        totalReceived = totalReceived.plus(new Decimal(p.amount));
-      }
-    }
-
-    for (const inv of invoices) {
-      if (inv.status === "Draft" || inv.status === "Cancelled") continue;
-      const invPayments = paymentsByInvoice[inv.id] ?? [];
-      const summary = calculateInvoicePaymentSummary(inv.total, invPayments);
-
-      if (summary.outstandingBalance <= 0 && summary.invoiceTotal > 0) {
-        paidInvoicesCount += 1;
-      } else if (summary.totalPaid > 0 && summary.outstandingBalance > 0) {
-        partiallyPaidInvoicesCount += 1;
-        if (
-          getEffectiveInvoiceStatus(inv.status, inv.due_date, todayStr) ===
-          "Overdue"
-        ) {
-          overduePartiallyPaidCount += 1;
-        }
-        totalOutstanding = totalOutstanding.plus(
-          new Decimal(summary.outstandingBalance)
-        );
-      } else {
-        totalOutstanding = totalOutstanding.plus(
-          new Decimal(summary.outstandingBalance)
-        );
-      }
-    }
-
-    return {
-      currency: primaryCurrency,
-      totalReceived: totalReceived.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toNumber(),
-      totalOutstanding: totalOutstanding
-        .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
-        .toNumber(),
-      paidInvoicesCount,
-      partiallyPaidInvoicesCount,
-      overduePartiallyPaidCount,
-    };
-  }, [payments, invoices, paymentsByInvoice]);
+  // Dashboard metrics isolated per currency (exact decimal.js sums, never mixing currencies)
+  const metricsByCurrency = useMemo(
+    () => calculatePaymentMetricsByCurrency(invoices, payments),
+    [invoices, payments]
+  );
+  const [selectedCurrency, setSelectedCurrency] = useState<string | null>(null);
+  const activeCurrency =
+    selectedCurrency && metricsByCurrency.some((m) => m.currency === selectedCurrency)
+      ? selectedCurrency
+      : metricsByCurrency[0]?.currency ?? "INR";
+  const metrics = metricsByCurrency.find((m) => m.currency === activeCurrency) ?? {
+    currency: activeCurrency,
+    totalReceived: 0,
+    totalOutstanding: 0,
+    paidInvoicesCount: 0,
+    partiallyPaidInvoicesCount: 0,
+    overduePartiallyPaidCount: 0,
+  };
 
   // Eligible issued unpaid invoices for the Record Payment modal
   const eligibleInvoices: EligibleInvoiceOption[] = useMemo(() => {
@@ -267,7 +231,12 @@ export default function PaymentsPage() {
       paymentAmount: Number(p.amount),
       paymentMethod: p.payment_method,
       referenceNumber: p.reference_number,
-      remainingBalance: invSummary.outstandingBalance,
+      remainingBalance:
+        calculateBalanceAfterPayment(
+          p.invoices.total,
+          paymentsByInvoice[p.invoice_id] ?? [],
+          p.id
+        ) ?? invSummary.outstandingBalance,
       notes: p.notes,
     };
   };
@@ -297,7 +266,36 @@ export default function PaymentsPage() {
           </button>
         </div>
 
-        {/* Summary KPI Cards */}
+        {/* Summary KPI Cards (isolated per currency) */}
+        {metricsByCurrency.length > 1 && (
+          <div
+            role="group"
+            aria-label="Select KPI currency"
+            className="mb-3 flex flex-wrap items-center gap-2"
+          >
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Currency:
+            </span>
+            {metricsByCurrency.map((m) => (
+              <button
+                key={m.currency}
+                type="button"
+                aria-pressed={m.currency === activeCurrency}
+                onClick={() => setSelectedCurrency(m.currency)}
+                className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                  m.currency === activeCurrency
+                    ? "bg-blue-600 text-white"
+                    : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+                }`}
+              >
+                {m.currency}
+              </button>
+            ))}
+            <span className="text-xs text-slate-500 dark:text-slate-400">
+              Totals are never combined across currencies.
+            </span>
+          </div>
+        )}
         <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
           <div className="saas-card rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-[#303036] dark:bg-[#18181b]">
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">

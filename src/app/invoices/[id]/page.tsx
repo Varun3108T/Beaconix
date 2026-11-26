@@ -13,6 +13,7 @@ import RecordPaymentModal, {
 import ReversePaymentModal from "@/components/billing/ReversePaymentModal";
 import ReceiptPreviewModal from "@/components/billing/ReceiptPreviewModal";
 import {
+  calculateBalanceAfterPayment,
   calculateInvoicePaymentSummary,
   formatCurrency,
   getEffectiveInvoiceStatus,
@@ -288,7 +289,9 @@ export default function InvoiceDetailPage() {
       paymentAmount: Number(payment.amount),
       paymentMethod: payment.payment_method,
       referenceNumber: payment.reference_number,
-      remainingBalance: paymentSummary.outstandingBalance,
+      remainingBalance:
+        calculateBalanceAfterPayment(invoice.total, payments, payment.id) ??
+        paymentSummary.outstandingBalance,
       notes: payment.notes,
     };
   };
