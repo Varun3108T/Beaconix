@@ -13,6 +13,8 @@ import ReceiptPreviewModal from "@/components/billing/ReceiptPreviewModal";
 import {
   calculateInvoicePaymentSummary,
   formatCurrency,
+  getEffectiveInvoiceStatus,
+  getTodayLocalDateString,
 } from "@/lib/billing/calculations";
 import {
   downloadPaymentReceiptPdf,
@@ -126,8 +128,10 @@ export default function PaymentsPage() {
     let totalOutstanding = new Decimal(0);
     let paidInvoicesCount = 0;
     let partiallyPaidInvoicesCount = 0;
+    let overduePartiallyPaidCount = 0;
 
     const primaryCurrency = invoices[0]?.currency ?? "INR";
+    const todayStr = getTodayLocalDateString();
 
     for (const p of payments) {
       if (p.status === "Completed") {
@@ -144,6 +148,12 @@ export default function PaymentsPage() {
         paidInvoicesCount += 1;
       } else if (summary.totalPaid > 0 && summary.outstandingBalance > 0) {
         partiallyPaidInvoicesCount += 1;
+        if (
+          getEffectiveInvoiceStatus(inv.status, inv.due_date, todayStr) ===
+          "Overdue"
+        ) {
+          overduePartiallyPaidCount += 1;
+        }
         totalOutstanding = totalOutstanding.plus(
           new Decimal(summary.outstandingBalance)
         );
@@ -162,6 +172,7 @@ export default function PaymentsPage() {
         .toNumber(),
       paidInvoicesCount,
       partiallyPaidInvoicesCount,
+      overduePartiallyPaidCount,
     };
   }, [payments, invoices, paymentsByInvoice]);
 
@@ -334,9 +345,16 @@ export default function PaymentsPage() {
             {isLoading ? (
               <div className="mt-3 h-7 w-14 animate-pulse rounded bg-slate-200 dark:bg-[#27272a]" />
             ) : (
-              <p className="mt-2 text-2xl font-bold text-teal-600 dark:text-teal-400">
-                {metrics.partiallyPaidInvoicesCount}
-              </p>
+              <>
+                <p className="mt-2 text-2xl font-bold text-teal-600 dark:text-teal-400">
+                  {metrics.partiallyPaidInvoicesCount}
+                </p>
+                {metrics.overduePartiallyPaidCount > 0 && (
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    Includes {metrics.overduePartiallyPaidCount} past due (Overdue)
+                  </p>
+                )}
+              </>
             )}
           </div>
         </div>

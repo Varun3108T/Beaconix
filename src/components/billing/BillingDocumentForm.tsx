@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import CustomerCombobox from "@/components/CustomerCombobox";
 import {
   addDaysLocalDateString,
   calculateDocumentTotals,
@@ -358,20 +359,14 @@ export default function BillingDocumentForm({
                 </Link>
               </div>
             ) : (
-              <select
+              <CustomerCombobox
                 id="billing-customer"
+                customers={customers}
                 value={customerId}
                 disabled={isSaving}
-                onChange={(e) => setCustomerId(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:opacity-60 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
-              >
-                <option value="">Select customer...</option>
-                {customers.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} ({c.phone})
-                  </option>
-                ))}
-              </select>
+                onChange={setCustomerId}
+                placeholder="Search customer by name or phone..."
+              />
             )}
 
             {selectedCustomer && (

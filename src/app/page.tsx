@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import ThemeToggle from "@/components/ThemeToggle";
+import CustomerCombobox from "@/components/CustomerCombobox";
 
 type Customer = {
   id: string;
@@ -147,6 +148,17 @@ export default function Home() {
   const [jobStatus, setJobStatus] = useState<JobStatus>("Pending");
 
   const [searchQuery, setSearchQuery] = useState("");
+  const [customerStatusFilter, setCustomerStatusFilter] = useState<
+    "All" | "Active" | "Inactive"
+  >("All");
+  const [customerPage, setCustomerPage] = useState(1);
+
+  const [jobSearchQuery, setJobSearchQuery] = useState("");
+  const [jobStatusFilter, setJobStatusFilter] = useState<
+    "All" | "Overdue" | JobStatus
+  >("All");
+  const [jobPage, setJobPage] = useState(1);
+
   const [editingCustomerId, setEditingCustomerId] = useState<string | null>(
     null
   );
@@ -520,7 +532,20 @@ export default function Home() {
 
       if (error) {
         if (error.code === "23503") {
-          alert("Cannot delete customer because they have linked jobs. Please delete or reassign the jobs first.");
+          const detail = `${error.message ?? ""} ${error.details ?? ""}`.toLowerCase();
+          if (detail.includes("quotation")) {
+            alert(
+              "Cannot delete customer because they have linked quotations. Financial records are preserved for audit history — mark the customer Inactive instead."
+            );
+          } else if (detail.includes("invoice")) {
+            alert(
+              "Cannot delete customer because they have linked invoices. Financial records are preserved for audit history — mark the customer Inactive instead."
+            );
+          } else {
+            alert(
+              "Cannot delete customer because they have linked jobs, quotations, or invoices."
+            );
+          }
         } else {
           alert("Failed to delete customer: " + error.message);
         }
@@ -543,14 +568,69 @@ export default function Home() {
     }
   };
 
-  const filteredCustomers = customers.filter((customer) => {
-    const query = searchQuery.trim().toLowerCase();
+  const DASHBOARD_PAGE_SIZE = 8;
 
-    return (
-      customer.name.toLowerCase().includes(query) ||
-      customer.phone.includes(query)
-    );
-  });
+  const filteredCustomers = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return customers.filter((customer) => {
+      if (
+        customerStatusFilter !== "All" &&
+        customer.status !== customerStatusFilter
+      ) {
+        return false;
+      }
+      if (!query) return true;
+      return (
+        customer.name.toLowerCase().includes(query) ||
+        customer.phone.toLowerCase().includes(query)
+      );
+    });
+  }, [customers, searchQuery, customerStatusFilter]);
+
+  const totalCustomerPages = Math.max(
+    1,
+    Math.ceil(filteredCustomers.length / DASHBOARD_PAGE_SIZE)
+  );
+  const safeCustomerPage = Math.min(customerPage, totalCustomerPages);
+  const paginatedCustomers = filteredCustomers.slice(
+    (safeCustomerPage - 1) * DASHBOARD_PAGE_SIZE,
+    safeCustomerPage * DASHBOARD_PAGE_SIZE
+  );
+
+  const filteredJobs = useMemo(() => {
+    const q = jobSearchQuery.trim().toLowerCase();
+    return jobs.filter((job) => {
+      const isOverdue =
+        job.status !== "Completed" && job.dueDate.trim() < analytics.todayStr;
+
+      if (jobStatusFilter === "Overdue") {
+        if (!isOverdue) return false;
+      } else if (jobStatusFilter !== "All" && job.status !== jobStatusFilter) {
+        return false;
+      }
+
+      if (!q) return true;
+      const cust =
+        job.customer ?? customers.find((item) => item.id === job.customerId);
+      const custName = (cust?.name ?? "").toLowerCase();
+      const custPhone = (cust?.phone ?? "").toLowerCase();
+      return (
+        job.title.toLowerCase().includes(q) ||
+        custName.includes(q) ||
+        custPhone.includes(q)
+      );
+    });
+  }, [jobs, customers, jobSearchQuery, jobStatusFilter, analytics.todayStr]);
+
+  const totalJobPages = Math.max(
+    1,
+    Math.ceil(filteredJobs.length / DASHBOARD_PAGE_SIZE)
+  );
+  const safeJobPage = Math.min(jobPage, totalJobPages);
+  const paginatedJobs = filteredJobs.slice(
+    (safeJobPage - 1) * DASHBOARD_PAGE_SIZE,
+    safeJobPage * DASHBOARD_PAGE_SIZE
+  );
 
   const handleJobSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -1053,24 +1133,66 @@ export default function Home() {
                 Customers ({filteredCustomers.length})
               </h4>
 
+              {/* Status Filter Pills */}
+              <div className="mb-3 flex flex-wrap gap-1.5">
+                {(
+                  [
+                    { label: `All (${customers.length})`, value: "All" },
+                    {
+                      label: `Active (${analytics.activeCustomers})`,
+                      value: "Active",
+                    },
+                    {
+                      label: `Inactive (${analytics.inactiveCustomers})`,
+                      value: "Inactive",
+                    },
+                  ] as const
+                ).map((pill) => {
+                  const active = customerStatusFilter === pill.value;
+                  return (
+                    <button
+                      key={pill.value}
+                      type="button"
+                      onClick={() => {
+                        setCustomerStatusFilter(pill.value);
+                        setCustomerPage(1);
+                      }}
+                      className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                        active
+                          ? "bg-blue-600 text-white"
+                          : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-[#27272a] dark:text-slate-300 dark:hover:bg-[#3f3f46]"
+                      }`}
+                    >
+                      {pill.label}
+                    </button>
+                  );
+                })}
+              </div>
+
               {/* Search Input */}
               <input
                 type="text"
+                aria-label="Search customers by name or phone"
                 placeholder="Search by name or phone..."
                 value={searchQuery}
-                onChange={(event) =>
-                  setSearchQuery(event.target.value)
-                }
+                onChange={(event) => {
+                  setSearchQuery(event.target.value);
+                  setCustomerPage(1);
+                }}
                 className="mb-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
               />
 
-              {searchQuery && (
+              {(searchQuery || customerStatusFilter !== "All") && (
                 <button
                   type="button"
-                  onClick={() => setSearchQuery("")}
+                  onClick={() => {
+                    setSearchQuery("");
+                    setCustomerStatusFilter("All");
+                    setCustomerPage(1);
+                  }}
                   className="mb-3 text-sm text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
                 >
-                  Clear search
+                  Reset filters
                 </button>
               )}
 
@@ -1099,8 +1221,9 @@ export default function Home() {
                   No matching customers found.
                 </p>
               ) : (
-                <div className="space-y-3">
-                  {filteredCustomers.map((customer) => {
+                <>
+                  <div className="space-y-3">
+                    {paginatedCustomers.map((customer) => {
                     const isDeletingThis = deletingCustomerId === customer.id;
                     const isUpdatingThis = updatingStatusId === customer.id;
                     const isBusy = isDeletingThis || isUpdatingThis || isSavingCustomer;
@@ -1169,7 +1292,42 @@ export default function Home() {
                       </div>
                     );
                   })}
-                </div>
+                  </div>
+
+                  {filteredCustomers.length > DASHBOARD_PAGE_SIZE && (
+                    <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-3 text-xs text-slate-600 dark:border-[#3f3f46] dark:text-slate-400">
+                      <span>
+                        {(safeCustomerPage - 1) * DASHBOARD_PAGE_SIZE + 1}–
+                        {Math.min(
+                          safeCustomerPage * DASHBOARD_PAGE_SIZE,
+                          filteredCustomers.length
+                        )}{" "}
+                        of {filteredCustomers.length}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={safeCustomerPage <= 1}
+                          onClick={() => setCustomerPage(safeCustomerPage - 1)}
+                          className="rounded-md border border-slate-300 px-2.5 py-1 font-medium hover:bg-slate-100 disabled:opacity-40 dark:border-[#52525b] dark:hover:bg-[#27272a]"
+                        >
+                          Prev
+                        </button>
+                        <span>
+                          {safeCustomerPage}/{totalCustomerPages}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={safeCustomerPage >= totalCustomerPages}
+                          onClick={() => setCustomerPage(safeCustomerPage + 1)}
+                          className="rounded-md border border-slate-300 px-2.5 py-1 font-medium hover:bg-slate-100 disabled:opacity-40 dark:border-[#52525b] dark:hover:bg-[#27272a]"
+                        >
+                          Next
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           </div>
@@ -1208,22 +1366,20 @@ export default function Home() {
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <label
+                  htmlFor="job-customer"
+                  className="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+                >
                   Customer *
                 </label>
-                <select
+                <CustomerCombobox
+                  id="job-customer"
+                  customers={customers}
                   value={jobCustomerId}
                   disabled={isSavingJob}
-                  onChange={(event) => setJobCustomerId(event.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-700 outline-none focus:border-blue-500 disabled:opacity-60 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
-                >
-                  <option value="">Select customer</option>
-                  {customers.map((customer) => (
-                    <option key={customer.id} value={customer.id}>
-                      {customer.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setJobCustomerId}
+                  placeholder="Search customer by name or phone..."
+                />
               </div>
 
               <div>
@@ -1364,8 +1520,79 @@ export default function Home() {
 
             <div className="mt-6 border-t border-slate-200 pt-4 dark:border-[#3f3f46]">
               <h4 className="mb-3 font-semibold">
-                Jobs ({jobs.length})
+                Jobs ({filteredJobs.length})
               </h4>
+
+              {/* Job Status Filter Pills */}
+              <div className="mb-3 flex flex-wrap gap-1.5">
+                {(
+                  [
+                    { label: `All (${jobs.length})`, value: "All" },
+                    {
+                      label: `Overdue (${analytics.overdueJobs.length})`,
+                      value: "Overdue",
+                    },
+                    {
+                      label: `Pending (${analytics.pendingJobs})`,
+                      value: "Pending",
+                    },
+                    {
+                      label: `In Progress (${analytics.inProgressJobs})`,
+                      value: "In Progress",
+                    },
+                    {
+                      label: `Completed (${analytics.completedJobs})`,
+                      value: "Completed",
+                    },
+                  ] as const
+                ).map((pill) => {
+                  const active = jobStatusFilter === pill.value;
+                  return (
+                    <button
+                      key={pill.value}
+                      type="button"
+                      onClick={() => {
+                        setJobStatusFilter(pill.value);
+                        setJobPage(1);
+                      }}
+                      className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                        active
+                          ? "bg-blue-600 text-white"
+                          : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-[#27272a] dark:text-slate-300 dark:hover:bg-[#3f3f46]"
+                      }`}
+                    >
+                      {pill.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Job Search Input */}
+              <input
+                type="text"
+                aria-label="Search jobs by title or customer"
+                placeholder="Search job title or customer..."
+                value={jobSearchQuery}
+                onChange={(event) => {
+                  setJobSearchQuery(event.target.value);
+                  setJobPage(1);
+                }}
+                className="mb-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+              />
+
+              {(jobSearchQuery || jobStatusFilter !== "All") && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setJobSearchQuery("");
+                    setJobStatusFilter("All");
+                    setJobPage(1);
+                  }}
+                  className="mb-3 text-sm text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+                >
+                  Reset job filters
+                </button>
+              )}
 
               {isLoadingJobs ? (
                 <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -1386,9 +1613,14 @@ export default function Home() {
                 <p className="text-sm text-slate-500 dark:text-slate-400">
                   No jobs added yet.
                 </p>
+              ) : filteredJobs.length === 0 ? (
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  No matching jobs found.
+                </p>
               ) : (
-                <div className="space-y-3">
-                  {jobs.map((job) => {
+                <>
+                  <div className="space-y-3">
+                    {paginatedJobs.map((job) => {
                     const customerName =
                       job.customer?.name ??
                       customers.find((item) => item.id === job.customerId)?.name ??
@@ -1489,7 +1721,42 @@ export default function Home() {
                       </div>
                     );
                   })}
-                </div>
+                  </div>
+
+                  {filteredJobs.length > DASHBOARD_PAGE_SIZE && (
+                    <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-3 text-xs text-slate-600 dark:border-[#3f3f46] dark:text-slate-400">
+                      <span>
+                        {(safeJobPage - 1) * DASHBOARD_PAGE_SIZE + 1}–
+                        {Math.min(
+                          safeJobPage * DASHBOARD_PAGE_SIZE,
+                          filteredJobs.length
+                        )}{" "}
+                        of {filteredJobs.length}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={safeJobPage <= 1}
+                          onClick={() => setJobPage(safeJobPage - 1)}
+                          className="rounded-md border border-slate-300 px-2.5 py-1 font-medium hover:bg-slate-100 disabled:opacity-40 dark:border-[#52525b] dark:hover:bg-[#27272a]"
+                        >
+                          Prev
+                        </button>
+                        <span>
+                          {safeJobPage}/{totalJobPages}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={safeJobPage >= totalJobPages}
+                          onClick={() => setJobPage(safeJobPage + 1)}
+                          className="rounded-md border border-slate-300 px-2.5 py-1 font-medium hover:bg-slate-100 disabled:opacity-40 dark:border-[#52525b] dark:hover:bg-[#27272a]"
+                        >
+                          Next
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           </div>
@@ -1791,6 +2058,9 @@ export default function Home() {
                   return (
                     <div
                       key={cell.dateStr}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`${formatDisplayDate(cell.dateStr)}, ${cellJobs.length} scheduled ${cellJobs.length === 1 ? "job" : "jobs"}`}
                       onClick={() => {
                         setSelectedCalendarDate(cell.dateStr);
                         // If cell is outside current month, auto-sync viewing month
@@ -1798,6 +2068,17 @@ export default function Home() {
                         if (y !== calendarYear || m - 1 !== calendarMonth) {
                           setCalendarYear(y);
                           setCalendarMonth(m - 1);
+                        }
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          setSelectedCalendarDate(cell.dateStr);
+                          const [y, m] = cell.dateStr.split("-").map(Number);
+                          if (y !== calendarYear || m - 1 !== calendarMonth) {
+                            setCalendarYear(y);
+                            setCalendarMonth(m - 1);
+                          }
                         }
                       }}
                       className={`group relative flex min-h-[90px] flex-col rounded-lg border p-1.5 transition-all cursor-pointer ${
