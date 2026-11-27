@@ -14,6 +14,7 @@ import {
   calculateInvoicePaymentSummary,
   calculatePaymentMetricsByCurrency,
   formatCurrency,
+  validateBillingDateRange,
 } from "@/lib/billing/calculations";
 import {
   downloadPaymentReceiptPdf,
@@ -444,6 +445,45 @@ export default function PaymentsPage() {
               <option value="amount_asc">Amount: Low to High</option>
             </select>
           </div>
+
+          {(validateBillingDateRange(dateFrom, dateTo) ||
+            searchQuery.trim() !== "" ||
+            methodFilter !== "All" ||
+            statusFilter !== "All" ||
+            dateFrom !== "" ||
+            dateTo !== "" ||
+            sortBy !== "date_desc") && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-[#27272a]">
+              {validateBillingDateRange(dateFrom, dateTo) ? (
+                <p
+                  role="alert"
+                  className="text-xs font-medium text-red-600 dark:text-red-400"
+                >
+                  {validateBillingDateRange(dateFrom, dateTo)}
+                </p>
+              ) : (
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  Showing {filteredAndSorted.length} of {payments.length} payments
+                </span>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery("");
+                  setMethodFilter("All");
+                  setStatusFilter("All");
+                  setDateFrom("");
+                  setDateTo("");
+                  setSortBy("date_desc");
+                  setCurrentPage(1);
+                }}
+                className="text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
+              >
+                Reset Filters
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Payments Table */}

@@ -7,6 +7,7 @@ import {
   calculateInvoicePaymentSummary,
   calculateLineAmounts,
   getEffectiveInvoiceStatus,
+  validateBillingDateRange,
   validatePaymentInput,
 } from "../src/lib/billing/calculations";
 import {
@@ -239,4 +240,16 @@ test("Payment KPIs are isolated per currency and never mix INR with USD", () => 
     { currency: "INR", totalReceived: 250, totalOutstanding: 750, paidInvoicesCount: 0, partiallyPaidInvoicesCount: 1, overduePartiallyPaidCount: 1 },
     { currency: "USD", totalReceived: 200, totalOutstanding: 50, paidInvoicesCount: 1, partiallyPaidInvoicesCount: 0, overduePartiallyPaidCount: 0 },
   ]);
+});
+
+test("validateBillingDateRange catches inverted date ranges and accepts valid ranges", () => {
+  assert.equal(validateBillingDateRange("", ""), null);
+  assert.equal(validateBillingDateRange("2026-11-01", ""), null);
+  assert.equal(validateBillingDateRange("", "2026-11-30"), null);
+  assert.equal(validateBillingDateRange("2026-11-10", "2026-11-10"), null);
+  assert.equal(validateBillingDateRange("2026-11-01", "2026-11-30"), null);
+  assert.equal(
+    validateBillingDateRange("2026-11-30", "2026-11-01"),
+    "Start date cannot be later than end date."
+  );
 });

@@ -42,6 +42,22 @@ export function addDaysLocalDateString(days: number): string {
 }
 
 /**
+ * Validates optional start/end filter dates (YYYY-MM-DD).
+ * Returns an error message when dateFrom > dateTo, otherwise null.
+ */
+export function validateBillingDateRange(
+  dateFrom: string | null | undefined,
+  dateTo: string | null | undefined
+): string | null {
+  const start = (dateFrom ?? "").trim();
+  const end = (dateTo ?? "").trim();
+  if (start && end && start > end) {
+    return "Start date cannot be later than end date.";
+  }
+  return null;
+}
+
+/**
  * Parse a numeric input safely into a Decimal, or return null if invalid.
  */
 function parseDecimal(raw: string | number | null | undefined): Decimal | null {
