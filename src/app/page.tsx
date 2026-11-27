@@ -1,10 +1,8 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import ThemeToggle from "@/components/ThemeToggle";
+import AppHeader from "@/components/AppHeader";
 import CustomerCombobox from "@/components/CustomerCombobox";
 
 type Customer = {
@@ -130,9 +128,7 @@ const MONTH_NAMES = [
 ];
 
 export default function Home() {
-  const router = useRouter();
   const [userName, setUserName] = useState<string | null>(null);
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [customerName, setCustomerName] = useState("");
@@ -372,19 +368,6 @@ export default function Home() {
     };
     fetchInitialData();
   }, []);
-
-  const handleLogout = async () => {
-    setIsLoggingOut(true);
-    try {
-      const supabase = createClient();
-      await supabase.auth.signOut();
-      router.push("/login");
-      router.refresh();
-    } catch (error) {
-      console.error("Error signing out:", error);
-      setIsLoggingOut(false);
-    }
-  };
 
   const handleCustomerSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -840,74 +823,9 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#09090b] dark:text-[#f4f4f5]">
-      {/* Header */}
-      <header className="border-b border-slate-200 bg-white px-4 py-4 sm:px-8 dark:border-[#303036] dark:bg-[#111113]">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-6">
-            <h1 className="text-2xl font-bold tracking-tight text-blue-700 dark:text-blue-500">
-              Beaconix
-            </h1>
+      <AppHeader userName={userName} />
 
-            <nav aria-label="Primary navigation" className="flex items-center gap-1">
-              <Link
-                href="/"
-                className="rounded-lg bg-blue-50 px-3 py-1.5 text-sm font-medium text-blue-700 dark:bg-blue-950/60 dark:text-blue-300"
-              >
-                Dashboard
-              </Link>
-              <Link
-                href="/quotations"
-                className="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-[#27272a] dark:hover:text-white"
-              >
-                Quotations
-              </Link>
-              <Link
-                href="/invoices"
-                className="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-[#27272a] dark:hover:text-white"
-              >
-                Invoices
-              </Link>
-              <Link
-                href="/payments"
-                className="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-[#27272a] dark:hover:text-white"
-              >
-                Payments
-              </Link>
-              <Link
-                href="/reports"
-                className="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-[#27272a] dark:hover:text-white"
-              >
-                Reports
-              </Link>
-            </nav>
-          </div>
-
-          <div className="flex items-center gap-3">
-            {userName && (
-              <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                Hi, {userName}
-              </span>
-            )}
-
-            <span className="hidden text-sm text-slate-500 sm:inline">
-              Grow with clarity.
-            </span>
-
-            <ThemeToggle />
-
-            <button
-              type="button"
-              onClick={handleLogout}
-              disabled={isLoggingOut}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-60 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white dark:hover:bg-[#3f3f46]"
-            >
-              {isLoggingOut ? "Logging out..." : "Log Out"}
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-6xl px-8 py-16">
+      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-8 sm:py-16">
         <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-blue-600">
           Business management platform
         </p>
