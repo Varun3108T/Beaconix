@@ -52,17 +52,33 @@ export default function RecordPaymentModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const effectiveInvoiceId = lockedInvoiceId ?? selectedInvoiceId;
+  const effectiveInvoiceId =
+    lockedInvoiceId ??
+    (invoices.some((inv) => inv.id === selectedInvoiceId)
+      ? selectedInvoiceId
+      : invoices[0]?.id ?? "");
 
   const selectedInvoice = useMemo(
     () => invoices.find((inv) => inv.id === effectiveInvoiceId) ?? null,
     [invoices, effectiveInvoiceId]
   );
 
+  const resetModalState = () => {
+    setAmount("");
+    setPaymentDate(getTodayLocalDateString());
+    setPaymentMethod("Bank Transfer");
+    setReferenceNumber("");
+    setNotes("");
+    setIsReviewing(false);
+    setIsSubmitting(false);
+    setErrorMessage(null);
+  };
+
   useEffect(() => {
     if (!open || isSubmitting) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        resetModalState();
         onClose();
       }
     };
@@ -71,6 +87,12 @@ export default function RecordPaymentModal({
   }, [open, isSubmitting, onClose]);
 
   if (!open) return null;
+
+  const handleClose = () => {
+    if (isSubmitting) return;
+    resetModalState();
+    onClose();
+  };
 
   const handleProceedToReview = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -134,6 +156,7 @@ export default function RecordPaymentModal({
         return;
       }
 
+      resetModalState();
       onRecorded(data as RecordPaymentResult);
       onClose();
     } catch {
@@ -163,7 +186,7 @@ export default function RecordPaymentModal({
           <button
             type="button"
             disabled={isSubmitting}
-            onClick={onClose}
+            onClick={handleClose}
             className="text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-white"
           >
             ✕
@@ -426,7 +449,7 @@ export default function RecordPaymentModal({
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
-                onClick={onClose}
+                onClick={handleClose}
                 className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-[#52525b] dark:text-white dark:hover:bg-[#27272a]"
               >
                 Cancel

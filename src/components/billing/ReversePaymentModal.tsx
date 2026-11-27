@@ -66,7 +66,9 @@ export default function ReversePaymentModal({
         return;
       }
 
+      setIsSubmitting(false);
       setReason("");
+      setErrorMessage(null);
       onReversed(data as RecordPaymentResult);
       onClose();
     } catch {
