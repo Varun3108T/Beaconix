@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -19,6 +19,7 @@ import {
   type CustomerSummary,
   type LineItemInput,
 } from "@/lib/billing/types";
+import { isSupportedCurrency } from "@/lib/business-profile/validation";
 
 type BillingDocumentFormProps = {
   type: "quotation" | "invoice";
@@ -88,31 +89,66 @@ export default function BillingDocumentForm({
 
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const currencyTouchedRef = useRef(false);
+  const termsTouchedRef = useRef(false);
 
   useEffect(() => {
-    const loadCustomers = async () => {
+    let active = true;
+    const loadInitial = async () => {
       setIsLoadingCustomers(true);
       setCustomerLoadError(null);
       try {
         const supabase = createClient();
-        const { data, error } = await supabase
+        const customersPromise = supabase
           .from("customers")
           .select("id, name, phone, status")
           .order("name", { ascending: true });
 
-        if (error) {
-          setCustomerLoadError("Failed to load customers: " + error.message);
-        } else if (data) {
-          setCustomers(data as CustomerSummary[]);
+        const profilePromise = isEdit
+          ? Promise.resolve({ data: null, error: null })
+          : supabase
+              .from("business_profiles")
+              .select("default_currency, default_terms_and_conditions")
+              .maybeSingle();
+
+        const [custRes, profRes] = await Promise.all([
+          customersPromise,
+          profilePromise,
+        ]);
+
+        if (!active) return;
+
+        if (custRes.error) {
+          setCustomerLoadError("Failed to load customers: " + custRes.error.message);
+        } else if (custRes.data) {
+          setCustomers(custRes.data as CustomerSummary[]);
+        }
+
+        if (!isEdit && !profRes.error && profRes.data) {
+          const defaultCurr = (profRes.data.default_currency ?? "").trim().toUpperCase();
+          if (!currencyTouchedRef.current && isSupportedCurrency(defaultCurr)) {
+            setCurrency(defaultCurr);
+          }
+          const defaultTerms = (profRes.data.default_terms_and_conditions ?? "").trim();
+          if (!termsTouchedRef.current && defaultTerms) {
+            setTerms(defaultTerms);
+          }
         }
       } catch {
-        setCustomerLoadError("Unexpected error loading customers.");
+        if (active) {
+          setCustomerLoadError("Unexpected error loading customers.");
+        }
       } finally {
-        setIsLoadingCustomers(false);
+        if (active) {
+          setIsLoadingCustomers(false);
+        }
       }
     };
-    loadCustomers();
-  }, []);
+    void loadInitial();
+    return () => {
+      active = false;
+    };
+  }, [isEdit]);
 
   const selectedCustomer = useMemo(
     () => customers.find((c) => c.id === customerId) ?? null,
@@ -446,7 +482,10 @@ export default function BillingDocumentForm({
               id="billing-currency"
               value={currency}
               disabled={isSaving}
-              onChange={(e) => setCurrency(e.target.value)}
+              onChange={(e) => {
+                currencyTouchedRef.current = true;
+                setCurrency(e.target.value);
+              }}
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:opacity-60 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
             >
               {SUPPORTED_CURRENCIES.map((code) => (
@@ -658,7 +697,10 @@ export default function BillingDocumentForm({
               placeholder="Optional payment or service terms..."
               value={terms}
               disabled={isSaving}
-              onChange={(e) => setTerms(e.target.value)}
+              onChange={(e) => {
+                termsTouchedRef.current = true;
+                setTerms(e.target.value);
+              }}
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:opacity-60 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
             />
           </div>
