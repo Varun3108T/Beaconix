@@ -176,7 +176,7 @@ export function validateLogoFile(file: {
 export function buildLogoStoragePath(
   userId: string,
   extension: "png" | "jpg" | "webp",
-  uniqueId = crypto.randomUUID()
+  uniqueId: string = crypto.randomUUID()
 ): string {
   return `${userId}/logo-${uniqueId}.${extension}`;
 }
