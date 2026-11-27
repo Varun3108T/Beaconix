@@ -247,6 +247,21 @@ export default function BillingDocumentForm({
               terms: terms.trim() || null,
             };
 
+      // Snapshot existing line items before replacement so we can restore them if insert fails
+      const { data: previousItems, error: snapshotErr } = await supabase
+        .from(itemsTable)
+        .select(
+          "description, quantity, unit, unit_price, discount_percent, tax_percent, line_subtotal, line_discount, line_tax, line_total"
+        )
+        .eq(fkColumn, documentId)
+        .order("created_at", { ascending: true });
+
+      if (snapshotErr) {
+        setErrorMessage(snapshotErr.message || "Failed to read existing line items.");
+        setIsSaving(false);
+        return;
+      }
+
       const { error: headerErr } = await supabase
         .from(parentTable)
         .update(headerUpdate)
@@ -289,7 +304,14 @@ export default function BillingDocumentForm({
         .insert(rowsToInsert);
 
       if (insItemsErr) {
-        setErrorMessage(insItemsErr.message || "Failed to save line items.");
+        if (previousItems && previousItems.length > 0) {
+          const rollbackRows = previousItems.map((prev) => ({
+            [fkColumn]: documentId,
+            ...prev,
+          }));
+          await supabase.from(itemsTable).insert(rollbackRows);
+        }
+        setErrorMessage(insItemsErr.message || "Failed to save line items. Previous items were preserved.");
         setIsSaving(false);
         return;
       }
