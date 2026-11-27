@@ -30,6 +30,12 @@ import type {
   InvoiceStatus,
   PaymentRecord,
 } from "@/lib/billing/types";
+import type {
+  BusinessProfileRecord,
+  PdfLogoImage,
+} from "@/lib/business-profile/types";
+import { resolveDocumentIssuer } from "@/lib/business-profile/validation";
+import { loadBusinessLogoDataUrl } from "@/lib/business-profile/logo";
 
 export default function InvoiceDetailPage() {
   const params = useParams<{ id: string }>();
@@ -39,6 +45,8 @@ export default function InvoiceDetailPage() {
   const [invoice, setInvoice] = useState<InvoiceRecord | null>(null);
   const [items, setItems] = useState<BillingItemRecord[]>([]);
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
+  const [businessProfile, setBusinessProfile] = useState<BusinessProfileRecord | null>(null);
+  const [logoImage, setLogoImage] = useState<PdfLogoImage | null>(null);
   const [sourceQuotation, setSourceQuotation] = useState<{
     id: string;
     quote_number: string;
@@ -75,7 +83,7 @@ export default function InvoiceDetailPage() {
     const loadInvoice = async () => {
       try {
         const supabase = createClient();
-        const [invRes, itemsRes, payRes] = await Promise.all([
+        const [invRes, itemsRes, payRes, profileRes] = await Promise.all([
           supabase.from("invoices").select("*").eq("id", invoiceId).single(),
           supabase
             .from("invoice_items")
@@ -88,6 +96,7 @@ export default function InvoiceDetailPage() {
             .eq("invoice_id", invoiceId)
             .order("payment_date", { ascending: false })
             .order("created_at", { ascending: false }),
+          supabase.from("business_profiles").select("*").maybeSingle(),
         ]);
 
         if (!active) return;
@@ -102,6 +111,11 @@ export default function InvoiceDetailPage() {
         setInvoice(inv);
         setItems((itemsRes.data as BillingItemRecord[]) ?? []);
         setPayments((payRes.data as PaymentRecord[]) ?? []);
+        setBusinessProfile(
+          !profileRes.error && profileRes.data
+            ? (profileRes.data as BusinessProfileRecord)
+            : null
+        );
 
         if (inv.quotation_id) {
           const { data: quoteData } = await supabase
@@ -253,6 +267,32 @@ export default function InvoiceDetailPage() {
         ]
       : [];
 
+  const resolvedIssuer = invoice
+    ? resolveDocumentIssuer({
+        status: invoice.status,
+        issuerSnapshot: invoice.issuer_snapshot,
+        liveProfile: businessProfile,
+      })
+    : null;
+
+  const issuerLogoPath = resolvedIssuer?.logo_path ?? null;
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      if (!issuerLogoPath) {
+        if (active) setLogoImage(null);
+        return;
+      }
+      const supabase = createClient();
+      const loaded = await loadBusinessLogoDataUrl(supabase, issuerLogoPath);
+      if (active) setLogoImage(loaded);
+    })();
+    return () => {
+      active = false;
+    };
+  }, [issuerLogoPath]);
+
   const pdfData: BillingPdfInput | null = invoice
     ? {
         type: "invoice",
@@ -271,6 +311,8 @@ export default function InvoiceDetailPage() {
         total: Number(invoice.total),
         notes: invoice.notes,
         terms: invoice.terms,
+        issuer: resolvedIssuer,
+        logoImage,
       }
     : null;
 
@@ -278,6 +320,8 @@ export default function InvoiceDetailPage() {
     payment: PaymentRecord
   ): PaymentReceiptPdfInput | null => {
     if (!invoice || payment.status !== "Completed") return null;
+    // Receipts strictly use the issued invoice's frozen issuer_snapshot (never mutable live profile)
+    const receiptIssuer = invoice.issuer_snapshot ?? null;
     return {
       paymentNumber: payment.payment_number,
       paymentDate: payment.payment_date,
@@ -293,6 +337,8 @@ export default function InvoiceDetailPage() {
         calculateBalanceAfterPayment(invoice.total, payments, payment.id) ??
         paymentSummary.outstandingBalance,
       notes: payment.notes,
+      issuer: receiptIssuer,
+      logoImage: receiptIssuer?.logo_path ? logoImage : null,
     };
   };
 

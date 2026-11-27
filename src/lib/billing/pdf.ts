@@ -1,6 +1,11 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import type { BillingItemRecord } from "./types";
+import type { IssuerSnapshot, PdfLogoImage } from "../business-profile/types";
+import {
+  formatIssuerAddressLines,
+  normalizeOptionalText,
+} from "../business-profile/validation";
 import { formatCurrencyForPdf } from "./calculations";
 
 export type BillingPdfInput = {
@@ -20,11 +25,181 @@ export type BillingPdfInput = {
   total: number;
   notes: string | null;
   terms: string | null;
+  issuer?: IssuerSnapshot | null;
+  logoImage?: PdfLogoImage | null;
 };
 
 /**
+ * Renders the top brand header banner. Uses issuer business name & optional logo
+ * when present, or preserves the legacy BEACONIX brand banner when absent.
+ */
+function renderHeaderBanner(params: {
+  doc: jsPDF;
+  pageWidth: number;
+  margin: number;
+  fillRgb: [number, number, number];
+  docTitle: string;
+  documentNumber: string;
+  issuer?: IssuerSnapshot | null;
+  logoImage?: PdfLogoImage | null;
+}): void {
+  const { doc, pageWidth, margin, fillRgb, docTitle, documentNumber, issuer, logoImage } =
+    params;
+
+  doc.setFillColor(fillRgb[0], fillRgb[1], fillRgb[2]);
+  doc.rect(0, 0, pageWidth, 30, "F");
+
+  let brandTextX = margin;
+  if (issuer && logoImage?.dataUrl) {
+    try {
+      doc.setFillColor(255, 255, 255);
+      doc.roundedRect(margin, 6, 22, 18, 2, 2, "F");
+      doc.addImage(
+        logoImage.dataUrl,
+        logoImage.format,
+        margin + 1.5,
+        7.2,
+        19,
+        15.6,
+        undefined,
+        "FAST"
+      );
+      brandTextX = margin + 26;
+    } catch {
+      // Fallback cleanly to text-only banner if logo bytes cannot be embedded
+      brandTextX = margin;
+    }
+  }
+
+  const maxBrandWidth = pageWidth - margin * 2 - (brandTextX - margin) - 56;
+  const displayName = normalizeOptionalText(issuer?.business_name);
+  const legalName = normalizeOptionalText(issuer?.legal_name);
+
+  doc.setTextColor(255, 255, 255);
+  if (displayName) {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(displayName.length > 26 ? 13 : 16);
+    const titleLines = doc.splitTextToSize(displayName, Math.max(55, maxBrandWidth));
+    const visibleTitleLines = titleLines.slice(0, 2);
+    doc.text(visibleTitleLines, brandTextX, visibleTitleLines.length > 1 ? 12.5 : 15);
+
+    const subText =
+      legalName && legalName.toLowerCase() !== displayName.toLowerCase()
+        ? legalName
+        : normalizeOptionalText(issuer?.website);
+
+    if (subText) {
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8.5);
+      const subLines = doc.splitTextToSize(subText, Math.max(55, maxBrandWidth));
+      doc.text(
+        subLines[0],
+        brandTextX,
+        visibleTitleLines.length > 1 ? 24.5 : 22
+      );
+    }
+  } else {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(20);
+    doc.text("BEACONIX", brandTextX, 15.5);
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.text("Grow with clarity.", brandTextX, 22);
+  }
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(docTitle.length > 12 ? 15 : 18);
+  doc.text(docTitle, pageWidth - margin, 15, { align: "right" });
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(10);
+  doc.text(documentNumber, pageWidth - margin, 22.5, { align: "right" });
+}
+
+/**
+ * Renders the issuer details block ("FROM") when an issuer snapshot/profile is available.
+ * Never prints empty labels. Returns the next available Y coordinate below the block.
+ */
+function renderIssuerDetailsBlock(params: {
+  doc: jsPDF;
+  margin: number;
+  startY: number;
+  maxWidth: number;
+  issuer: IssuerSnapshot;
+}): number {
+  const { doc, margin, startY, maxWidth, issuer } = params;
+  let y = startY;
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8.5);
+  doc.setTextColor(100, 116, 139);
+  doc.text("FROM", margin, y);
+  y += 5;
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(10.5);
+  doc.setTextColor(15, 23, 42);
+  const nameLines = doc.splitTextToSize(issuer.business_name.trim(), maxWidth);
+  doc.text(nameLines, margin, y);
+  y += nameLines.length * 4.5;
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.5);
+  doc.setTextColor(71, 85, 105);
+
+  const legalName = normalizeOptionalText(issuer.legal_name);
+  if (
+    legalName &&
+    legalName.toLowerCase() !== issuer.business_name.trim().toLowerCase()
+  ) {
+    const legalLines = doc.splitTextToSize(legalName, maxWidth);
+    doc.text(legalLines, margin, y);
+    y += legalLines.length * 4.1;
+  }
+
+  for (const addrLine of formatIssuerAddressLines(issuer)) {
+    const wrapped = doc.splitTextToSize(addrLine, maxWidth);
+    doc.text(wrapped, margin, y);
+    y += wrapped.length * 4.1;
+  }
+
+  const contactParts = [
+    normalizeOptionalText(issuer.email),
+    normalizeOptionalText(issuer.phone),
+  ].filter(Boolean);
+  if (contactParts.length > 0) {
+    const contactLines = doc.splitTextToSize(contactParts.join("  |  "), maxWidth);
+    doc.text(contactLines, margin, y);
+    y += contactLines.length * 4.1;
+  }
+
+  const website = normalizeOptionalText(issuer.website);
+  if (website) {
+    const webLines = doc.splitTextToSize(website, maxWidth);
+    doc.text(webLines, margin, y);
+    y += webLines.length * 4.1;
+  }
+
+  const taxParts: string[] = [];
+  const gstin = normalizeOptionalText(issuer.gstin);
+  const taxReg = normalizeOptionalText(issuer.tax_registration_number);
+  if (gstin) taxParts.push(`GSTIN: ${gstin}`);
+  if (taxReg) taxParts.push(`Tax Reg: ${taxReg}`);
+  if (taxParts.length > 0) {
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(51, 65, 85);
+    const taxLines = doc.splitTextToSize(taxParts.join("  |  "), maxWidth);
+    doc.text(taxLines, margin, y);
+    y += taxLines.length * 4.1;
+  }
+
+  return y + 4;
+}
+
+/**
  * Generates a professional, multi-page-safe jsPDF document for either a Quotation or Invoice.
- * Does not invent business addresses or tax registration numbers that are not in the database.
+ * Renders issuer details strictly from the provided snapshot/profile without inventing missing fields.
  */
 export function buildBillingPdf(data: BillingPdfInput): jsPDF {
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
@@ -32,86 +207,94 @@ export function buildBillingPdf(data: BillingPdfInput): jsPDF {
   const pageHeight = doc.internal.pageSize.getHeight();
   const margin = 14;
   const contentWidth = pageWidth - margin * 2;
-
-  // Brand Header Banner
-  doc.setFillColor(29, 78, 216); // Beaconix blue-700
-  doc.rect(0, 0, pageWidth, 28, "F");
-
-  doc.setTextColor(255, 255, 255);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(20);
-  doc.text("BEACONIX", margin, 15);
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
-  doc.text("Grow with clarity.", margin, 21);
-
   const docTitle = data.type === "quotation" ? "QUOTATION" : "INVOICE";
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(18);
-  doc.text(docTitle, pageWidth - margin, 15, { align: "right" });
 
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(10);
-  doc.text(data.documentNumber, pageWidth - margin, 22, { align: "right" });
+  renderHeaderBanner({
+    doc,
+    pageWidth,
+    margin,
+    fillRgb: [29, 78, 216], // Beaconix blue-700
+    docTitle,
+    documentNumber: data.documentNumber,
+    issuer: data.issuer,
+    logoImage: data.logoImage,
+  });
 
   // Reset text color
   doc.setTextColor(15, 23, 42);
 
-  // Meta & Customer Section
-  let cursorY = 38;
+  // Top Metadata & Issuer/Customer Section
+  const sectionTopY = 39;
+  const leftColWidth = 96;
+  let leftCursorY = sectionTopY;
+
+  if (data.issuer && normalizeOptionalText(data.issuer.business_name)) {
+    leftCursorY = renderIssuerDetailsBlock({
+      doc,
+      margin,
+      startY: leftCursorY,
+      maxWidth: leftColWidth,
+      issuer: data.issuer,
+    });
+  }
 
   // Left: Bill To / Prepared For
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(9);
+  doc.setFontSize(8.5);
   doc.setTextColor(100, 116, 139);
-  doc.text(data.type === "quotation" ? "PREPARED FOR" : "BILL TO", margin, cursorY);
+  doc.text(
+    data.type === "quotation" ? "PREPARED FOR" : "BILL TO",
+    margin,
+    leftCursorY
+  );
 
   doc.setTextColor(15, 23, 42);
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(12);
-  const customerNameLines = doc.splitTextToSize(data.customerName, 85);
-  doc.text(customerNameLines, margin, cursorY + 6);
+  doc.setFontSize(11.5);
+  const customerNameLines = doc.splitTextToSize(data.customerName, leftColWidth);
+  doc.text(customerNameLines, margin, leftCursorY + 5.5);
 
-  const phoneY = cursorY + 6 + customerNameLines.length * 5.2;
+  const phoneY = leftCursorY + 5.5 + customerNameLines.length * 5;
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(10);
+  doc.setFontSize(9.5);
   doc.setTextColor(71, 85, 105);
   doc.text(`Phone: ${data.customerPhone}`, margin, phoneY);
 
   // Right: Document Metadata
-  const metaLabelX = pageWidth - margin - 52;
+  const metaLabelX = pageWidth - margin - 54;
   const metaValueX = pageWidth - margin;
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9);
   doc.setTextColor(100, 116, 139);
-  doc.text("Status:", metaLabelX, cursorY);
+  doc.text("Status:", metaLabelX, sectionTopY);
   doc.setTextColor(15, 23, 42);
-  doc.text(data.status, metaValueX, cursorY, { align: "right" });
+  doc.text(data.status, metaValueX, sectionTopY, { align: "right" });
 
   doc.setFont("helvetica", "bold");
   doc.setTextColor(100, 116, 139);
-  doc.text("Issue Date:", metaLabelX, cursorY + 6);
+  doc.text("Issue Date:", metaLabelX, sectionTopY + 6);
   doc.setFont("helvetica", "normal");
   doc.setTextColor(15, 23, 42);
-  doc.text(data.issueDate, metaValueX, cursorY + 6, { align: "right" });
+  doc.text(data.issueDate, metaValueX, sectionTopY + 6, { align: "right" });
 
   doc.setFont("helvetica", "bold");
   doc.setTextColor(100, 116, 139);
-  doc.text(`${data.secondaryDateLabel}:`, metaLabelX, cursorY + 12);
+  doc.text(`${data.secondaryDateLabel}:`, metaLabelX, sectionTopY + 12);
   doc.setFont("helvetica", "normal");
   doc.setTextColor(15, 23, 42);
-  doc.text(data.secondaryDate || "—", metaValueX, cursorY + 12, { align: "right" });
+  doc.text(data.secondaryDate || "—", metaValueX, sectionTopY + 12, {
+    align: "right",
+  });
 
   doc.setFont("helvetica", "bold");
   doc.setTextColor(100, 116, 139);
-  doc.text("Currency:", metaLabelX, cursorY + 18);
+  doc.text("Currency:", metaLabelX, sectionTopY + 18);
   doc.setFont("helvetica", "normal");
   doc.setTextColor(15, 23, 42);
-  doc.text(data.currency, metaValueX, cursorY + 18, { align: "right" });
+  doc.text(data.currency, metaValueX, sectionTopY + 18, { align: "right" });
 
-  cursorY = Math.max(phoneY + 8, cursorY + 26);
+  const cursorY = Math.max(phoneY + 8, sectionTopY + 26);
 
   // Line Items Table (auto-wrapping, multi-page safe)
   const tableRows = data.items.map((item, idx) => [
@@ -210,7 +393,7 @@ export function buildBillingPdf(data: BillingPdfInput): jsPDF {
 
   let notesY = afterTableY + 42;
 
-  // Notes & Terms with automatic wrapping and page break checks
+  // Payment Instructions, Notes & Terms with automatic wrapping and page break checks
   const renderSection = (title: string, body: string) => {
     const lines = doc.splitTextToSize(body, contentWidth);
     const neededHeight = 8 + lines.length * 4.6;
@@ -231,6 +414,10 @@ export function buildBillingPdf(data: BillingPdfInput): jsPDF {
     notesY += lines.length * 4.6 + 6;
   };
 
+  const paymentInstructions = normalizeOptionalText(data.issuer?.payment_instructions);
+  if (data.type === "invoice" && paymentInstructions) {
+    renderSection("Payment Instructions", paymentInstructions);
+  }
   if (data.notes) {
     renderSection("Notes", data.notes);
   }
@@ -239,17 +426,18 @@ export function buildBillingPdf(data: BillingPdfInput): jsPDF {
   }
 
   // Page numbers in footer
+  const issuerFooterName = normalizeOptionalText(data.issuer?.business_name);
+  const footerLeft = issuerFooterName
+    ? `${issuerFooterName} • ${data.documentNumber} • Powered by Beaconix`
+    : `Generated by Beaconix • ${data.documentNumber}`;
+
   const totalPages = doc.getNumberOfPages();
   for (let p = 1; p <= totalPages; p++) {
     doc.setPage(p);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
     doc.setTextColor(148, 163, 184);
-    doc.text(
-      `Generated by Beaconix • ${data.documentNumber}`,
-      margin,
-      pageHeight - 8
-    );
+    doc.text(footerLeft, margin, pageHeight - 8);
     doc.text(
       `Page ${p} of ${totalPages}`,
       pageWidth - margin,
@@ -285,6 +473,8 @@ export type PaymentReceiptPdfInput = {
   referenceNumber: string | null;
   remainingBalance: number;
   notes: string | null;
+  issuer?: IssuerSnapshot | null;
+  logoImage?: PdfLogoImage | null;
 };
 
 /**
@@ -303,43 +493,46 @@ export function buildPaymentReceiptPdf(data: PaymentReceiptPdfInput): jsPDF {
   const margin = 14;
   const contentWidth = pageWidth - margin * 2;
 
-  // Brand Header Banner
-  doc.setFillColor(21, 128, 61); // Beaconix emerald/green-700 for receipts
-  doc.rect(0, 0, pageWidth, 28, "F");
+  renderHeaderBanner({
+    doc,
+    pageWidth,
+    margin,
+    fillRgb: [21, 128, 61], // Beaconix emerald/green-700 for receipts
+    docTitle: "PAYMENT RECEIPT",
+    documentNumber: data.paymentNumber,
+    issuer: data.issuer,
+    logoImage: data.logoImage,
+  });
 
-  doc.setTextColor(255, 255, 255);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(20);
-  doc.text("BEACONIX", margin, 15);
+  // Issuer, Customer & Receipt Metadata
+  const sectionTopY = 40;
+  const leftColWidth = 96;
+  let leftCursorY = sectionTopY;
 
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
-  doc.text("Grow with clarity.", margin, 21);
+  if (data.issuer && normalizeOptionalText(data.issuer.business_name)) {
+    leftCursorY = renderIssuerDetailsBlock({
+      doc,
+      margin,
+      startY: leftCursorY,
+      maxWidth: leftColWidth,
+      issuer: data.issuer,
+    });
+  }
 
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(16);
-  doc.text("PAYMENT RECEIPT", pageWidth - margin, 15, { align: "right" });
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(10);
-  doc.text(data.paymentNumber, pageWidth - margin, 22, { align: "right" });
-
-  // Customer & Receipt Metadata
-  let cursorY = 40;
   doc.setTextColor(100, 116, 139);
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(9);
-  doc.text("RECEIVED FROM", margin, cursorY);
+  doc.setFontSize(8.5);
+  doc.text("RECEIVED FROM", margin, leftCursorY);
 
   doc.setTextColor(15, 23, 42);
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(12);
-  const nameLines = doc.splitTextToSize(data.customerName, 85);
-  doc.text(nameLines, margin, cursorY + 6);
+  doc.setFontSize(11.5);
+  const nameLines = doc.splitTextToSize(data.customerName, leftColWidth);
+  doc.text(nameLines, margin, leftCursorY + 5.5);
 
-  const phoneY = cursorY + 6 + nameLines.length * 5.2;
+  const phoneY = leftCursorY + 5.5 + nameLines.length * 5;
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(10);
+  doc.setFontSize(9.5);
   doc.setTextColor(71, 85, 105);
   doc.text(`Phone: ${data.customerPhone}`, margin, phoneY);
 
@@ -349,32 +542,32 @@ export function buildPaymentReceiptPdf(data: PaymentReceiptPdfInput): jsPDF {
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9);
   doc.setTextColor(100, 116, 139);
-  doc.text("Receipt #:", metaLabelX, cursorY);
+  doc.text("Receipt #:", metaLabelX, sectionTopY);
   doc.setFont("helvetica", "normal");
   doc.setTextColor(15, 23, 42);
-  doc.text(data.paymentNumber, metaValueX, cursorY, { align: "right" });
+  doc.text(data.paymentNumber, metaValueX, sectionTopY, { align: "right" });
 
   doc.setFont("helvetica", "bold");
   doc.setTextColor(100, 116, 139);
-  doc.text("Payment Date:", metaLabelX, cursorY + 6);
+  doc.text("Payment Date:", metaLabelX, sectionTopY + 6);
   doc.setFont("helvetica", "normal");
   doc.setTextColor(15, 23, 42);
-  doc.text(data.paymentDate, metaValueX, cursorY + 6, { align: "right" });
+  doc.text(data.paymentDate, metaValueX, sectionTopY + 6, { align: "right" });
 
   doc.setFont("helvetica", "bold");
   doc.setTextColor(100, 116, 139);
-  doc.text("Related Invoice:", metaLabelX, cursorY + 12);
+  doc.text("Related Invoice:", metaLabelX, sectionTopY + 12);
   doc.setFont("helvetica", "normal");
   doc.setTextColor(15, 23, 42);
-  doc.text(data.invoiceNumber, metaValueX, cursorY + 12, { align: "right" });
+  doc.text(data.invoiceNumber, metaValueX, sectionTopY + 12, { align: "right" });
 
   doc.setFont("helvetica", "bold");
   doc.setTextColor(100, 116, 139);
-  doc.text("Status:", metaLabelX, cursorY + 18);
+  doc.text("Status:", metaLabelX, sectionTopY + 18);
   doc.setTextColor(21, 128, 61);
-  doc.text("Completed", metaValueX, cursorY + 18, { align: "right" });
+  doc.text("Completed", metaValueX, sectionTopY + 18, { align: "right" });
 
-  cursorY = Math.max(phoneY + 10, cursorY + 28);
+  const cursorY = Math.max(phoneY + 10, sectionTopY + 28);
 
   // Payment Summary Table
   const detailRows: Array<[string, string]> = [
@@ -417,6 +610,11 @@ export function buildPaymentReceiptPdf(data: PaymentReceiptPdfInput): jsPDF {
   const lastTable = (doc as jsPDF & { lastAutoTable?: { finalY?: number } }).lastAutoTable;
   let afterY = (lastTable?.finalY ?? cursorY + 40) + 10;
 
+  if (afterY + 24 > pageHeight - margin) {
+    doc.addPage();
+    afterY = margin + 6;
+  }
+
   // Highlighted Paid Box
   doc.setDrawColor(187, 247, 208);
   doc.setFillColor(240, 253, 244);
@@ -439,6 +637,10 @@ export function buildPaymentReceiptPdf(data: PaymentReceiptPdfInput): jsPDF {
 
   if (data.notes) {
     const lines = doc.splitTextToSize(data.notes, contentWidth);
+    if (afterY + 8 + lines.length * 4.6 > pageHeight - margin - 8) {
+      doc.addPage();
+      afterY = margin + 6;
+    }
     doc.setFont("helvetica", "bold");
     doc.setFontSize(9.5);
     doc.setTextColor(51, 65, 85);
@@ -452,15 +654,22 @@ export function buildPaymentReceiptPdf(data: PaymentReceiptPdfInput): jsPDF {
   }
 
   // Footer
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(8);
-  doc.setTextColor(148, 163, 184);
-  doc.text(
-    `Generated by Beaconix • Payment Receipt ${data.paymentNumber}`,
-    margin,
-    pageHeight - 8
-  );
-  doc.text("Page 1 of 1", pageWidth - margin, pageHeight - 8, { align: "right" });
+  const issuerFooterName = normalizeOptionalText(data.issuer?.business_name);
+  const receiptFooter = issuerFooterName
+    ? `${issuerFooterName} • Payment Receipt ${data.paymentNumber} • Powered by Beaconix`
+    : `Generated by Beaconix • Payment Receipt ${data.paymentNumber}`;
+
+  const totalPages = doc.getNumberOfPages();
+  for (let p = 1; p <= totalPages; p++) {
+    doc.setPage(p);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    doc.setTextColor(148, 163, 184);
+    doc.text(receiptFooter, margin, pageHeight - 8);
+    doc.text(`Page ${p} of ${totalPages}`, pageWidth - margin, pageHeight - 8, {
+      align: "right",
+    });
+  }
 
   return doc;
 }

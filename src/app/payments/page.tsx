@@ -27,12 +27,15 @@ import {
   type PaymentStatus,
   type PaymentWithInvoice,
 } from "@/lib/billing/types";
+import type { PdfLogoImage } from "@/lib/business-profile/types";
+import { loadBusinessLogoDataUrl } from "@/lib/business-profile/logo";
 
 const PAGE_SIZE = 10;
 
 export default function PaymentsPage() {
   const [payments, setPayments] = useState<PaymentWithInvoice[]>([]);
   const [invoices, setInvoices] = useState<InvoiceRecord[]>([]);
+  const [logoCache, setLogoCache] = useState<Record<string, PdfLogoImage | null>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
@@ -76,7 +79,7 @@ export default function PaymentsPage() {
           supabase
             .from("payments")
             .select(
-              "*, invoices(id, invoice_number, customer_name, customer_phone, currency, total, status)"
+              "*, invoices(id, invoice_number, customer_name, customer_phone, currency, total, status, issuer_snapshot)"
             )
             .order("payment_date", { ascending: false })
             .order("created_at", { ascending: false }),
@@ -93,8 +96,29 @@ export default function PaymentsPage() {
         } else if (invRes.error) {
           setFetchError("Unable to load invoices: " + invRes.error.message);
         } else {
-          setPayments((payRes.data as unknown as PaymentWithInvoice[]) ?? []);
+          const loadedPayments = (payRes.data as unknown as PaymentWithInvoice[]) ?? [];
+          setPayments(loadedPayments);
           setInvoices((invRes.data as InvoiceRecord[]) ?? []);
+
+          // Preload unique historical logo paths referenced by issued invoice snapshots
+          const uniqueLogoPaths = Array.from(
+            new Set(
+              loadedPayments
+                .map((p) => p.invoices?.issuer_snapshot?.logo_path)
+                .filter((path): path is string => Boolean(path && path.trim()))
+            )
+          );
+          if (uniqueLogoPaths.length > 0) {
+            const entries = await Promise.all(
+              uniqueLogoPaths.map(async (path) => {
+                const img = await loadBusinessLogoDataUrl(supabase, path);
+                return [path, img] as const;
+              })
+            );
+            if (active) {
+              setLogoCache(Object.fromEntries(entries));
+            }
+          }
         }
       } catch {
         if (active) {
@@ -221,6 +245,10 @@ export default function PaymentsPage() {
       p.invoices.total,
       paymentsByInvoice[p.invoice_id] ?? []
     );
+    const receiptIssuer = p.invoices.issuer_snapshot ?? null;
+    const receiptLogo = receiptIssuer?.logo_path
+      ? logoCache[receiptIssuer.logo_path] ?? null
+      : null;
     return {
       paymentNumber: p.payment_number,
       paymentDate: p.payment_date,
@@ -239,6 +267,8 @@ export default function PaymentsPage() {
           p.id
         ) ?? invSummary.outstandingBalance,
       notes: p.notes,
+      issuer: receiptIssuer,
+      logoImage: receiptLogo,
     };
   };
 

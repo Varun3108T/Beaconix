@@ -20,6 +20,12 @@ import type {
   QuotationRecord,
   QuotationStatus,
 } from "@/lib/billing/types";
+import type {
+  BusinessProfileRecord,
+  PdfLogoImage,
+} from "@/lib/business-profile/types";
+import { resolveDocumentIssuer } from "@/lib/business-profile/validation";
+import { loadBusinessLogoDataUrl } from "@/lib/business-profile/logo";
 
 export default function QuotationDetailPage() {
   const params = useParams<{ id: string }>();
@@ -28,6 +34,8 @@ export default function QuotationDetailPage() {
 
   const [quotation, setQuotation] = useState<QuotationRecord | null>(null);
   const [items, setItems] = useState<BillingItemRecord[]>([]);
+  const [businessProfile, setBusinessProfile] = useState<BusinessProfileRecord | null>(null);
+  const [logoImage, setLogoImage] = useState<PdfLogoImage | null>(null);
   const [linkedInvoice, setLinkedInvoice] = useState<{
     id: string;
     invoice_number: string;
@@ -54,7 +62,7 @@ export default function QuotationDetailPage() {
       try {
         const supabase = createClient();
 
-        const [quoteRes, itemsRes, invRes] = await Promise.all([
+        const [quoteRes, itemsRes, invRes, profileRes] = await Promise.all([
           supabase.from("quotations").select("*").eq("id", quotationId).single(),
           supabase
             .from("quotation_items")
@@ -66,6 +74,7 @@ export default function QuotationDetailPage() {
             .select("id, invoice_number")
             .eq("quotation_id", quotationId)
             .maybeSingle(),
+          supabase.from("business_profiles").select("*").maybeSingle(),
         ]);
 
         if (!active) return;
@@ -84,6 +93,12 @@ export default function QuotationDetailPage() {
           setLinkedInvoice(invRes.data as { id: string; invoice_number: string });
         } else {
           setLinkedInvoice(null);
+        }
+
+        if (!profileRes.error && profileRes.data) {
+          setBusinessProfile(profileRes.data as BusinessProfileRecord);
+        } else {
+          setBusinessProfile(null);
         }
       } catch {
         if (active) {
@@ -222,6 +237,32 @@ export default function QuotationDetailPage() {
     ? getEffectiveQuotationStatus(quotation.status, quotation.valid_until)
     : "Draft";
 
+  const resolvedIssuer = quotation
+    ? resolveDocumentIssuer({
+        status: quotation.status,
+        issuerSnapshot: quotation.issuer_snapshot,
+        liveProfile: businessProfile,
+      })
+    : null;
+
+  const issuerLogoPath = resolvedIssuer?.logo_path ?? null;
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      if (!issuerLogoPath) {
+        if (active) setLogoImage(null);
+        return;
+      }
+      const supabase = createClient();
+      const loaded = await loadBusinessLogoDataUrl(supabase, issuerLogoPath);
+      if (active) setLogoImage(loaded);
+    })();
+    return () => {
+      active = false;
+    };
+  }, [issuerLogoPath]);
+
   const pdfData: BillingPdfInput | null = quotation
     ? {
         type: "quotation",
@@ -240,6 +281,8 @@ export default function QuotationDetailPage() {
         total: Number(quotation.total),
         notes: quotation.notes,
         terms: quotation.terms,
+        issuer: resolvedIssuer,
+        logoImage,
       }
     : null;
 

@@ -94,8 +94,8 @@ export function validateBusinessProfileInput(
   }
 
   const websiteCheck = normalizeWebsiteUrl(input.website);
-  if (!websiteCheck.valid) {
-    return websiteCheck;
+  if ("error" in websiteCheck) {
+    return { valid: false, error: websiteCheck.error };
   }
 
   const rawGstin = normalizeOptionalText(input.gstin);
