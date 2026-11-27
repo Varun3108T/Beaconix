@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "tsc --module commonjs --moduleResolution node --esModuleInterop --target es2022 --skipLibCheck --outDir .tmp-test tests/auth-security.test.ts tests/billing-payments.test.ts tests/reports-analytics.test.ts && node --test .tmp-test/tests/auth-security.test.js .tmp-test/tests/billing-payments.test.js .tmp-test/tests/reports-analytics.test.js && node -e \"require('fs').rmSync('.tmp-test',{recursive:true,force:true})\""
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
