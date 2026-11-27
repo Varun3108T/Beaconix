@@ -1,3 +1,5 @@
+import type { IssuerSnapshot } from "../business-profile/types";
+
 export type QuotationStatus =
   | "Draft"
   | "Sent"
@@ -82,6 +84,7 @@ export type QuotationRecord = {
   total: number;
   notes: string | null;
   terms: string | null;
+  issuer_snapshot?: IssuerSnapshot | null;
   created_at: string;
   updated_at: string;
 };
@@ -103,6 +106,7 @@ export type InvoiceRecord = {
   total: number;
   notes: string | null;
   terms: string | null;
+  issuer_snapshot?: IssuerSnapshot | null;
   created_at: string;
   updated_at: string;
 };
@@ -153,6 +157,7 @@ export type PaymentWithInvoice = PaymentRecord & {
     currency: string;
     total: number;
     status: InvoiceStatus;
+    issuer_snapshot?: IssuerSnapshot | null;
   } | null;
 };
 
