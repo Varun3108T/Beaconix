@@ -101,6 +101,17 @@ export default function QuotationDetailPage() {
     };
   }, [quotationId]);
 
+  useEffect(() => {
+    if (!showConvertModal || isConverting) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setShowConvertModal(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [showConvertModal, isConverting]);
+
   const handleStatusChange = async (nextStatus: QuotationStatus) => {
     if (!quotation || isUpdatingStatus) return;
     setActionError(null);

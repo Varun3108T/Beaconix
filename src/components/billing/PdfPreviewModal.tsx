@@ -33,6 +33,17 @@ export default function PdfPreviewModal({
     };
   }, [blobUrl]);
 
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [open, onClose]);
+
   if (!open || !data || !blobUrl) return null;
 
   const handlePrint = () => {

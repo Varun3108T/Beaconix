@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
   formatCurrency,
@@ -58,6 +58,17 @@ export default function RecordPaymentModal({
     () => invoices.find((inv) => inv.id === effectiveInvoiceId) ?? null,
     [invoices, effectiveInvoiceId]
   );
+
+  useEffect(() => {
+    if (!open || isSubmitting) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [open, isSubmitting, onClose]);
 
   if (!open) return null;
 
