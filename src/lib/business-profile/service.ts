@@ -5,6 +5,7 @@ import {
 } from "./types";
 import {
   buildLogoStoragePath,
+  isSupportedCurrency,
   validateBusinessProfileInput,
   validateLogoFile,
 } from "./validation";
@@ -315,6 +316,149 @@ export async function replaceBusinessLogo(
     }
     return { ok: false, error: "Unexpected error uploading business logo." };
   }
+}
+
+export type BusinessBillingDefaults = {
+  default_currency: string | null;
+  default_terms_and_conditions: string | null;
+};
+
+export type LoadBusinessBillingDefaultsResult =
+  | {
+      ok: true;
+      defaults: BusinessBillingDefaults | null;
+    }
+  | {
+      ok: false;
+      error: string;
+    };
+
+export const DEFAULT_BILLING_CURRENCY = "INR";
+export const DEFAULT_BILLING_TERMS = "";
+
+/**
+ * Lightweight reader for billing document creation defaults (`default_currency`
+ * and `default_terms_and_conditions`). Scoped strictly to `userId` and validates
+ * `default_currency` against SUPPORTED_CURRENCIES without downloading logos.
+ * Never throws; callers can safely fall back to application defaults on failure.
+ */
+export async function loadBusinessBillingDefaults(
+  supabase: Pick<BusinessProfileServiceClient, "from">,
+  userId: string
+): Promise<LoadBusinessBillingDefaultsResult> {
+  if (!userId || !userId.trim()) {
+    return { ok: false, error: "Unable to verify session for business defaults." };
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from("business_profiles")
+      .select("user_id, default_currency, default_terms_and_conditions")
+      .eq("user_id", userId)
+      .maybeSingle();
+
+    if (error) {
+      return {
+        ok: false,
+        error: "Failed to load business defaults: " + (error.message || "Unknown error"),
+      };
+    }
+
+    if (!data) {
+      return { ok: true, defaults: null };
+    }
+
+    const row = data as {
+      user_id?: string | null;
+      default_currency?: string | null;
+      default_terms_and_conditions?: string | null;
+    };
+
+    if (row.user_id && row.user_id !== userId) {
+      return {
+        ok: false,
+        error: "Access denied: business defaults do not belong to the signed-in account.",
+      };
+    }
+
+    const normalizedCurrency = (row.default_currency ?? "").trim().toUpperCase();
+    const validCurrency = isSupportedCurrency(normalizedCurrency)
+      ? normalizedCurrency
+      : null;
+
+    const normalizedTerms = (row.default_terms_and_conditions ?? "").trim();
+
+    return {
+      ok: true,
+      defaults: {
+        default_currency: validCurrency,
+        default_terms_and_conditions: normalizedTerms || null,
+      },
+    };
+  } catch {
+    return { ok: false, error: "Unexpected error loading business defaults." };
+  }
+}
+
+export type ResolveBillingDefaultsInput = {
+  isEdit: boolean;
+  defaultsApplied: boolean;
+  currentCurrency: string;
+  currentTerms: string;
+  currencyTouched: boolean;
+  termsTouched: boolean;
+  profileDefaults: BusinessBillingDefaults | null;
+};
+
+export type ResolveBillingDefaultsOutput = {
+  currency: string;
+  terms: string;
+  applied: boolean;
+};
+
+/**
+ * Pure, deterministic resolver for applying business profile defaults to a
+ * quotation or invoice form:
+ * - Never modifies existing drafts (`isEdit === true`).
+ * - Applies defaults at most once (`defaultsApplied === true` is a no-op).
+ * - Never overwrites values the user has already edited (`currencyTouched`, `termsTouched`).
+ * - Preserves existing application defaults when profile or individual fields are missing/invalid.
+ */
+export function resolveBillingDocumentDefaults(
+  input: ResolveBillingDefaultsInput
+): ResolveBillingDefaultsOutput {
+  if (input.isEdit || input.defaultsApplied) {
+    return {
+      currency: input.currentCurrency,
+      terms: input.currentTerms,
+      applied: input.defaultsApplied,
+    };
+  }
+
+  let nextCurrency = input.currentCurrency;
+  let nextTerms = input.currentTerms;
+
+  if (input.profileDefaults) {
+    const candidateCurrency = (input.profileDefaults.default_currency ?? "")
+      .trim()
+      .toUpperCase();
+    if (!input.currencyTouched && isSupportedCurrency(candidateCurrency)) {
+      nextCurrency = candidateCurrency;
+    }
+
+    const candidateTerms = (
+      input.profileDefaults.default_terms_and_conditions ?? ""
+    ).trim();
+    if (!input.termsTouched && candidateTerms) {
+      nextTerms = candidateTerms;
+    }
+  }
+
+  return {
+    currency: nextCurrency,
+    terms: nextTerms,
+    applied: true,
+  };
 }
 
 /**

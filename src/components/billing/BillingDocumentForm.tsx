@@ -19,7 +19,13 @@ import {
   type CustomerSummary,
   type LineItemInput,
 } from "@/lib/billing/types";
-import { isSupportedCurrency } from "@/lib/business-profile/validation";
+import {
+  DEFAULT_BILLING_CURRENCY,
+  DEFAULT_BILLING_TERMS,
+  loadBusinessBillingDefaults,
+  resolveBillingDocumentDefaults,
+  type BusinessProfileServiceClient,
+} from "@/lib/business-profile/service";
 
 type BillingDocumentFormProps = {
   type: "quotation" | "invoice";
@@ -70,9 +76,13 @@ export default function BillingDocumentForm({
   const [secondaryDate, setSecondaryDate] = useState(
     initialData?.secondaryDate ?? addDaysLocalDateString(type === "quotation" ? 14 : 30)
   );
-  const [currency, setCurrency] = useState(initialData?.currency ?? "INR");
+  const [currency, setCurrency] = useState(
+    initialData?.currency ?? DEFAULT_BILLING_CURRENCY
+  );
   const [notes, setNotes] = useState(initialData?.notes ?? "");
-  const [terms, setTerms] = useState(initialData?.terms ?? "");
+  const [terms, setTerms] = useState(
+    initialData?.terms ?? DEFAULT_BILLING_TERMS
+  );
   const [items, setItems] = useState<LineItemInput[]>(() =>
     initialData?.items?.length
       ? initialData.items.map((item) => ({
@@ -91,30 +101,20 @@ export default function BillingDocumentForm({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const currencyTouchedRef = useRef(false);
   const termsTouchedRef = useRef(false);
+  const defaultsAppliedRef = useRef(isEdit);
 
   useEffect(() => {
     let active = true;
-    const loadInitial = async () => {
+    const supabase = createClient();
+
+    const loadCustomers = async () => {
       setIsLoadingCustomers(true);
       setCustomerLoadError(null);
       try {
-        const supabase = createClient();
-        const customersPromise = supabase
+        const custRes = await supabase
           .from("customers")
           .select("id, name, phone, status")
           .order("name", { ascending: true });
-
-        const profilePromise = isEdit
-          ? Promise.resolve({ data: null, error: null })
-          : supabase
-              .from("business_profiles")
-              .select("default_currency, default_terms_and_conditions")
-              .maybeSingle();
-
-        const [custRes, profRes] = await Promise.all([
-          customersPromise,
-          profilePromise,
-        ]);
 
         if (!active) return;
 
@@ -122,17 +122,6 @@ export default function BillingDocumentForm({
           setCustomerLoadError("Failed to load customers: " + custRes.error.message);
         } else if (custRes.data) {
           setCustomers(custRes.data as CustomerSummary[]);
-        }
-
-        if (!isEdit && !profRes.error && profRes.data) {
-          const defaultCurr = (profRes.data.default_currency ?? "").trim().toUpperCase();
-          if (!currencyTouchedRef.current && isSupportedCurrency(defaultCurr)) {
-            setCurrency(defaultCurr);
-          }
-          const defaultTerms = (profRes.data.default_terms_and_conditions ?? "").trim();
-          if (!termsTouchedRef.current && defaultTerms) {
-            setTerms(defaultTerms);
-          }
         }
       } catch {
         if (active) {
@@ -144,7 +133,52 @@ export default function BillingDocumentForm({
         }
       }
     };
-    void loadInitial();
+
+    const loadDefaults = async () => {
+      if (isEdit || defaultsAppliedRef.current) return;
+      try {
+        const {
+          data: { user },
+          error: authErr,
+        } = await supabase.auth.getUser();
+
+        if (!active || authErr || !user || defaultsAppliedRef.current) return;
+
+        const defaultsRes = await loadBusinessBillingDefaults(
+          supabase as unknown as Pick<BusinessProfileServiceClient, "from">,
+          user.id
+        );
+
+        if (!active || defaultsAppliedRef.current) return;
+
+        if (defaultsRes.ok) {
+          const resolved = resolveBillingDocumentDefaults({
+            isEdit,
+            defaultsApplied: defaultsAppliedRef.current,
+            currentCurrency: DEFAULT_BILLING_CURRENCY,
+            currentTerms: DEFAULT_BILLING_TERMS,
+            currencyTouched: currencyTouchedRef.current,
+            termsTouched: termsTouchedRef.current,
+            profileDefaults: defaultsRes.defaults,
+          });
+
+          defaultsAppliedRef.current = resolved.applied;
+
+          if (!currencyTouchedRef.current && resolved.currency !== DEFAULT_BILLING_CURRENCY) {
+            setCurrency(resolved.currency);
+          }
+          if (!termsTouchedRef.current && resolved.terms !== DEFAULT_BILLING_TERMS) {
+            setTerms(resolved.terms);
+          }
+        }
+      } catch {
+        // Non-blocking: preserve existing application defaults if profile loading fails
+      }
+    };
+
+    void loadCustomers();
+    void loadDefaults();
+
     return () => {
       active = false;
     };
