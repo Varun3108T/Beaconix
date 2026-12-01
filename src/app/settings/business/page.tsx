@@ -5,21 +5,18 @@ import { createClient } from "@/lib/supabase/client";
 import AppHeader from "@/components/AppHeader";
 import { SUPPORTED_CURRENCIES } from "@/lib/billing/types";
 import {
-  BUSINESS_LOGO_BUCKET,
   EMPTY_BUSINESS_PROFILE_FORM,
   type BusinessProfileFormValues,
   type BusinessProfileRecord,
 } from "@/lib/business-profile/types";
+import { profileToFormValues } from "@/lib/business-profile/validation";
 import {
-  buildLogoStoragePath,
-  profileToFormValues,
-  validateBusinessProfileInput,
-  validateLogoFile,
-} from "@/lib/business-profile/validation";
-import {
-  deleteLogoIfUnreferenced,
-  loadBusinessLogoDataUrl,
-} from "@/lib/business-profile/logo";
+  loadBusinessProfile,
+  removeBusinessLogo,
+  replaceBusinessLogo,
+  saveBusinessProfile,
+  type BusinessProfileServiceClient,
+} from "@/lib/business-profile/service";
 
 export default function BusinessSettingsPage() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -59,31 +56,20 @@ export default function BusinessSettingsPage() {
 
         setUserId(user.id);
 
-        const { data, error } = await supabase
-          .from("business_profiles")
-          .select("*")
-          .eq("user_id", user.id)
-          .maybeSingle();
+        const result = await loadBusinessProfile(
+          supabase as unknown as BusinessProfileServiceClient,
+          user.id
+        );
 
         if (!active) return;
 
-        if (error) {
-          setLoadError("Failed to load business profile: " + error.message);
-        } else if (data) {
-          const record = data as BusinessProfileRecord;
-          setProfile(record);
-          setForm(profileToFormValues(record));
-          setLogoPath(record.logo_path);
-
-          if (record.logo_path) {
-            const loadedLogo = await loadBusinessLogoDataUrl(
-              supabase,
-              record.logo_path
-            );
-            if (active && loadedLogo) {
-              setLogoPreviewUrl(loadedLogo.dataUrl);
-            }
-          }
+        if (!result.ok) {
+          setLoadError(result.error);
+        } else if (result.profile) {
+          setProfile(result.profile);
+          setForm(profileToFormValues(result.profile));
+          setLogoPath(result.profile.logo_path);
+          setLogoPreviewUrl(result.logoPreviewUrl);
         }
       } catch {
         if (active) {
@@ -116,42 +102,27 @@ export default function BusinessSettingsPage() {
 
     setErrorMessage(null);
     setSuccessMessage(null);
-
-    const validation = validateBusinessProfileInput(form);
-    if (!validation.valid) {
-      setErrorMessage(validation.error);
-      return;
-    }
-
     setIsSaving(true);
+
     try {
       const supabase = createClient();
-      const { data, error } = await supabase
-        .from("business_profiles")
-        .upsert(
-          {
-            user_id: userId,
-            ...validation.payload,
-            logo_path: logoPath,
-          },
-          { onConflict: "user_id" }
-        )
-        .select("*")
-        .single();
+      const result = await saveBusinessProfile(
+        supabase as unknown as BusinessProfileServiceClient,
+        userId,
+        form,
+        logoPath
+      );
 
-      if (error) {
-        setErrorMessage(error.message || "Failed to save business profile.");
-      } else if (data) {
-        const saved = data as BusinessProfileRecord;
-        setProfile(saved);
-        setForm(profileToFormValues(saved));
-        setLogoPath(saved.logo_path);
+      if (!result.ok) {
+        setErrorMessage(result.error);
+      } else {
+        setProfile(result.profile);
+        setForm(profileToFormValues(result.profile));
+        setLogoPath(result.profile.logo_path);
         setSuccessMessage(
           "Business profile saved. New documents will use these settings while previously issued documents keep their historical snapshot."
         );
       }
-    } catch {
-      setErrorMessage("Unexpected error saving business profile.");
     } finally {
       setIsSaving(false);
     }
@@ -167,107 +138,71 @@ export default function BusinessSettingsPage() {
 
     setErrorMessage(null);
     setSuccessMessage(null);
-
-    const check = validateLogoFile({
-      name: file.name,
-      type: file.type,
-      size: file.size,
-    });
-    if (!check.valid) {
-      setErrorMessage(check.error);
-      return;
-    }
-
     setIsUploadingLogo(true);
-    const previousPath = logoPath;
-    const newPath = buildLogoStoragePath(userId, check.extension);
 
     try {
       const supabase = createClient();
-      const { error: uploadErr } = await supabase.storage
-        .from(BUSINESS_LOGO_BUCKET)
-        .upload(newPath, file, {
-          contentType: file.type,
-          upsert: false,
-        });
+      const result = await replaceBusinessLogo(
+        supabase as unknown as BusinessProfileServiceClient,
+        userId,
+        profile,
+        logoPath,
+        {
+          name: file.name,
+          type: file.type,
+          size: file.size,
+          blob: file,
+        }
+      );
 
-      if (uploadErr) {
-        setErrorMessage("Logo upload failed: " + uploadErr.message);
+      if (!result.ok) {
+        setErrorMessage(result.error);
         return;
       }
 
-      // If profile already exists in DB, persist logo_path immediately
-      if (profile) {
-        const { data, error: updateErr } = await supabase
-          .from("business_profiles")
-          .update({ logo_path: newPath })
-          .eq("id", profile.id)
-          .select("*")
-          .single();
-
-        if (updateErr) {
-          await supabase.storage.from(BUSINESS_LOGO_BUCKET).remove([newPath]);
-          setErrorMessage(
-            "Logo uploaded but failed to update profile: " + updateErr.message
-          );
-          return;
-        }
-
-        setProfile(data as BusinessProfileRecord);
+      if (result.profile) {
+        setProfile(result.profile);
       }
-
-      setLogoPath(newPath);
-      const preview = await loadBusinessLogoDataUrl(supabase, newPath);
-      setLogoPreviewUrl(preview?.dataUrl ?? null);
-
-      if (previousPath && previousPath !== newPath) {
-        await deleteLogoIfUnreferenced(supabase, previousPath);
-      }
-
+      setLogoPath(result.logoPath);
+      setLogoPreviewUrl(result.logoPreviewUrl);
       setSuccessMessage(
         profile
           ? "Business logo updated successfully."
           : "Logo uploaded. Click Save Business Profile below to finish creating your profile."
       );
-    } catch {
-      setErrorMessage("Unexpected error uploading business logo.");
     } finally {
       setIsUploadingLogo(false);
     }
   };
 
   const handleRemoveLogo = async () => {
-    if (!logoPath || isRemovingLogo) return;
+    if (!logoPath || !userId || isRemovingLogo) return;
     setErrorMessage(null);
     setSuccessMessage(null);
     setIsRemovingLogo(true);
 
-    const pathToClean = logoPath;
     try {
       const supabase = createClient();
-      if (profile) {
-        const { data, error } = await supabase
-          .from("business_profiles")
-          .update({ logo_path: null })
-          .eq("id", profile.id)
-          .select("*")
-          .single();
+      const result = await removeBusinessLogo(
+        supabase as unknown as BusinessProfileServiceClient,
+        userId,
+        profile,
+        logoPath
+      );
 
-        if (error) {
-          setErrorMessage("Failed to remove logo: " + error.message);
-          return;
-        }
-        setProfile(data as BusinessProfileRecord);
+      if (!result.ok) {
+        setErrorMessage(result.error);
+        return;
       }
 
+      if (result.profile) {
+        setProfile(result.profile);
+      }
       setLogoPath(null);
       setLogoPreviewUrl(null);
-      await deleteLogoIfUnreferenced(supabase, pathToClean);
       setSuccessMessage(
         "Business logo removed. Previously issued documents retain their historical logo snapshot."
       );
-    } catch {
-      setErrorMessage("Unexpected error removing business logo.");
     } finally {
       setIsRemovingLogo(false);
     }
@@ -355,7 +290,7 @@ export default function BusinessSettingsPage() {
                     />
                   ) : (
                     <span className="text-xs text-slate-400 dark:text-slate-500">
-                      No logo uploaded
+                      {logoPath ? "Logo unavailable" : "No logo uploaded"}
                     </span>
                   )}
                 </div>
