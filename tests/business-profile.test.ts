@@ -14,6 +14,13 @@ import {
   loadBusinessLogoDataUrl,
 } from "../src/lib/business-profile/logo";
 import {
+  loadBusinessProfile,
+  removeBusinessLogo,
+  replaceBusinessLogo,
+  saveBusinessProfile,
+  type BusinessProfileServiceClient,
+} from "../src/lib/business-profile/service";
+import {
   EMPTY_BUSINESS_PROFILE_FORM,
   type BusinessProfileRecord,
   type IssuerSnapshot,
@@ -494,4 +501,432 @@ test("deleteLogoIfUnreferenced preserves referenced or errored logos and deletes
     "user-1/logo-unref.png"
   );
   assert.deepEqual(removedWhenUnreferenced, [["user-1/logo-unref.png"]]);
+});
+
+const SAMPLE_OWNER_ID = "11111111-1111-4111-8111-111111111111";
+const SAMPLE_OTHER_ID = "22222222-2222-4222-8222-222222222222";
+
+function makeProfileRecord(
+  overrides: Partial<BusinessProfileRecord> = {}
+): BusinessProfileRecord {
+  return {
+    id: "prof-1",
+    user_id: SAMPLE_OWNER_ID,
+    business_name: "Beaconix Studio",
+    legal_name: "Beaconix Studio Pvt Ltd",
+    email: "billing@beaconix.app",
+    phone: "+91 98765 43210",
+    website: "https://beaconix.app",
+    address_line_1: "100 Main St",
+    address_line_2: null,
+    city: "Gurugram",
+    state: "Haryana",
+    postal_code: "122001",
+    country: "India",
+    gstin: "27ABCDE1234F1Z5",
+    tax_registration_number: null,
+    default_currency: "INR",
+    payment_instructions: "UPI: beaconix@okaxis",
+    default_terms_and_conditions: "Payment due in 15 days.",
+    logo_path: `${SAMPLE_OWNER_ID}/logo-11111111-1111-4111-8111-111111111111.png`,
+    created_at: "2026-12-01T00:00:00.000Z",
+    updated_at: "2026-12-01T00:00:00.000Z",
+    ...overrides,
+  };
+}
+
+function makeMockServiceClient(options: {
+  maybeSingleResult?: { data: unknown; error: { message?: string } | null };
+  upsertResult?: { data: unknown; error: { message?: string } | null };
+  updateResult?: { data: unknown; error: { message?: string } | null };
+  throwOnUpdate?: boolean;
+  uploadError?: { message?: string } | null;
+  downloadBlob?: Blob | null;
+  downloadError?: unknown;
+  isReferenced?: boolean;
+  onQueryEq?: (col: string, val: string) => void;
+  onUpsert?: (values: Record<string, unknown>) => void;
+  onUpload?: (path: string, opts: { contentType: string; upsert: boolean }) => void;
+  onRemove?: (paths: string[]) => void;
+}): BusinessProfileServiceClient {
+  return {
+    from: () => ({
+      select: () => ({
+        eq: (col: string, val: string) => {
+          options.onQueryEq?.(col, val);
+          return {
+            maybeSingle: async () =>
+              options.maybeSingleResult ?? { data: null, error: null },
+          };
+        },
+      }),
+      upsert: (values: Record<string, unknown>) => {
+        options.onUpsert?.(values);
+        return {
+          select: () => ({
+            single: async () =>
+              options.upsertResult ?? { data: null, error: null },
+          }),
+        };
+      },
+      update: () => ({
+        eq: (col1: string, val1: string) => {
+          options.onQueryEq?.(col1, val1);
+          return {
+            eq: (col2: string, val2: string) => {
+              options.onQueryEq?.(col2, val2);
+              return {
+                select: () => ({
+                  single: async () => {
+                    if (options.throwOnUpdate) {
+                      throw new Error("Simulated DB crash");
+                    }
+                    return options.updateResult ?? { data: null, error: null };
+                  },
+                }),
+              };
+            },
+          };
+        },
+      }),
+    }),
+    rpc: async () => ({
+      data: options.isReferenced ?? false,
+      error: null,
+    }),
+    storage: {
+      from: () => ({
+        upload: async (path, _file, opts) => {
+          options.onUpload?.(path, opts);
+          return { data: options.uploadError ? null : { path }, error: options.uploadError ?? null };
+        },
+        download: async () => ({
+          data: options.downloadBlob ?? null,
+          error: options.downloadError ?? null,
+        }),
+        remove: async (paths) => {
+          options.onRemove?.(paths);
+          return { data: [], error: null };
+        },
+      }),
+    },
+  };
+}
+
+test("loadBusinessProfile loads own profile with logo preview, enforces ownership, and handles errors", async () => {
+  const eqCalls: Array<[string, string]> = [];
+  const profile = makeProfileRecord();
+  const pngBlob = new Blob([new Uint8Array([137, 80, 78, 71])], { type: "image/png" });
+
+  // 1. Happy path: owner profile + logo preview
+  const loaded = await loadBusinessProfile(
+    makeMockServiceClient({
+      maybeSingleResult: { data: profile, error: null },
+      downloadBlob: pngBlob,
+      onQueryEq: (col, val) => eqCalls.push([col, val]),
+    }),
+    SAMPLE_OWNER_ID
+  );
+  assert.equal(loaded.ok, true);
+  if (loaded.ok) {
+    assert.equal(loaded.profile?.id, profile.id);
+    assert.ok(loaded.logoPreviewUrl?.startsWith("data:image/png;base64,"));
+  }
+  assert.deepEqual(eqCalls, [["user_id", SAMPLE_OWNER_ID]]);
+
+  // 2. No profile yet returns ok with null profile
+  const empty = await loadBusinessProfile(
+    makeMockServiceClient({ maybeSingleResult: { data: null, error: null } }),
+    SAMPLE_OWNER_ID
+  );
+  assert.equal(empty.ok, true);
+  if (empty.ok) {
+    assert.equal(empty.profile, null);
+    assert.equal(empty.logoPreviewUrl, null);
+  }
+
+  // 3. Cross-user profile row rejected defensively
+  const foreignProfile = makeProfileRecord({ user_id: SAMPLE_OTHER_ID });
+  const denied = await loadBusinessProfile(
+    makeMockServiceClient({ maybeSingleResult: { data: foreignProfile, error: null } }),
+    SAMPLE_OWNER_ID
+  );
+  assert.equal(denied.ok, false);
+
+  // 4. DB error returned cleanly
+  const dbErr = await loadBusinessProfile(
+    makeMockServiceClient({
+      maybeSingleResult: { data: null, error: { message: "permission denied" } },
+    }),
+    SAMPLE_OWNER_ID
+  );
+  assert.equal(dbErr.ok, false);
+  if (!dbErr.ok) assert.ok(dbErr.error.includes("permission denied"));
+
+  // 5. Missing/inaccessible logo still loads profile cleanly with null preview
+  const noLogo = await loadBusinessProfile(
+    makeMockServiceClient({
+      maybeSingleResult: { data: profile, error: null },
+      downloadError: { message: "Object not found" },
+    }),
+    SAMPLE_OWNER_ID
+  );
+  assert.equal(noLogo.ok, true);
+  if (noLogo.ok) {
+    assert.equal(noLogo.profile?.id, profile.id);
+    assert.equal(noLogo.logoPreviewUrl, null);
+  }
+});
+
+test("saveBusinessProfile validates inputs, scopes ownership, rejects foreign logo paths, and handles DB errors", async () => {
+  const savedRecord = makeProfileRecord();
+  let capturedUpsert: Record<string, unknown> | null = null;
+
+  // 1. Valid upsert scoped to authenticated userId
+  const okRes = await saveBusinessProfile(
+    makeMockServiceClient({
+      upsertResult: { data: savedRecord, error: null },
+      onUpsert: (values) => {
+        capturedUpsert = values;
+      },
+    }),
+    SAMPLE_OWNER_ID,
+    {
+      ...EMPTY_BUSINESS_PROFILE_FORM,
+      business_name: "  Beaconix Studio  ",
+      gstin: "27abcde1234f1z5",
+      default_currency: "INR",
+    },
+    savedRecord.logo_path
+  );
+  assert.equal(okRes.ok, true);
+  assert.equal(capturedUpsert?.["user_id"], SAMPLE_OWNER_ID);
+  assert.equal(capturedUpsert?.["business_name"], "Beaconix Studio");
+  assert.equal(capturedUpsert?.["gstin"], "27ABCDE1234F1Z5");
+
+  // 2. Rejects cross-user logo path before hitting DB
+  const foreignLogoRes = await saveBusinessProfile(
+    makeMockServiceClient({ upsertResult: { data: savedRecord, error: null } }),
+    SAMPLE_OWNER_ID,
+    {
+      ...EMPTY_BUSINESS_PROFILE_FORM,
+      business_name: "Beaconix Studio",
+      default_currency: "INR",
+    },
+    `${SAMPLE_OTHER_ID}/logo-stolen.png`
+  );
+  assert.equal(foreignLogoRes.ok, false);
+
+  // 3. Rejects invalid form fields
+  const invalidFormRes = await saveBusinessProfile(
+    makeMockServiceClient({ upsertResult: { data: savedRecord, error: null } }),
+    SAMPLE_OWNER_ID,
+    {
+      ...EMPTY_BUSINESS_PROFILE_FORM,
+      business_name: "   ",
+      default_currency: "INR",
+    },
+    null
+  );
+  assert.equal(invalidFormRes.ok, false);
+
+  // 4. Handles DB upsert failure
+  const dbFailRes = await saveBusinessProfile(
+    makeMockServiceClient({
+      upsertResult: { data: null, error: { message: "constraint violation" } },
+    }),
+    SAMPLE_OWNER_ID,
+    {
+      ...EMPTY_BUSINESS_PROFILE_FORM,
+      business_name: "Beaconix Studio",
+      default_currency: "INR",
+    },
+    null
+  );
+  assert.equal(dbFailRes.ok, false);
+  if (!dbFailRes.ok) assert.ok(dbFailRes.error.includes("constraint violation"));
+});
+
+test("replaceBusinessLogo enforces UUID paths, ownership, orphan rollback on DB failure, and referenced logo preservation", async () => {
+  const profile = makeProfileRecord();
+  const oldPath = profile.logo_path!;
+  const pngBlob = new Blob([new Uint8Array([137, 80, 78, 71])], { type: "image/png" });
+  const validFile = { name: "new.png", type: "image/png", size: 4, blob: pngBlob };
+
+  // 1. Cross-user profile modification blocked
+  const foreignRes = await replaceBusinessLogo(
+    makeMockServiceClient({}),
+    SAMPLE_OWNER_ID,
+    makeProfileRecord({ user_id: SAMPLE_OTHER_ID }),
+    oldPath,
+    validFile
+  );
+  assert.equal(foreignRes.ok, false);
+
+  // 2. Happy path replacement: versioned UUID path, upsert=false, scoped by id+user_id, unreferenced old logo deleted
+  let uploadedPath = "";
+  let uploadUpsertFlag: boolean | null = null;
+  const eqCalls: Array<[string, string]> = [];
+  const removedPaths: string[][] = [];
+
+  const replaced = await replaceBusinessLogo(
+    makeMockServiceClient({
+      updateResult: { data: profile, error: null },
+      downloadBlob: pngBlob,
+      isReferenced: false,
+      onUpload: (path, opts) => {
+        uploadedPath = path;
+        uploadUpsertFlag = opts.upsert;
+      },
+      onQueryEq: (col, val) => eqCalls.push([col, val]),
+      onRemove: (paths) => removedPaths.push(paths),
+    }),
+    SAMPLE_OWNER_ID,
+    profile,
+    oldPath,
+    validFile
+  );
+  assert.equal(replaced.ok, true);
+  assert.equal(uploadUpsertFlag, false);
+  assert.match(
+    uploadedPath,
+    new RegExp(`^${SAMPLE_OWNER_ID}/logo-[0-9a-f-]{36}\\.png$`)
+  );
+  assert.deepEqual(eqCalls, [
+    ["id", profile.id],
+    ["user_id", SAMPLE_OWNER_ID],
+  ]);
+  assert.deepEqual(removedPaths, [[oldPath]]);
+
+  // 3. Referenced previous logo is NEVER deleted on replacement
+  const removedWhenReferenced: string[][] = [];
+  const replacedRef = await replaceBusinessLogo(
+    makeMockServiceClient({
+      updateResult: { data: profile, error: null },
+      downloadBlob: pngBlob,
+      isReferenced: true,
+      onRemove: (paths) => removedWhenReferenced.push(paths),
+    }),
+    SAMPLE_OWNER_ID,
+    profile,
+    oldPath,
+    validFile
+  );
+  assert.equal(replacedRef.ok, true);
+  assert.equal(removedWhenReferenced.length, 0);
+
+  // 4. DB update failure rolls back newly uploaded object (no orphaned file)
+  let rolledBackPath = "";
+  const rolledBackRemoves: string[][] = [];
+  const dbFailReplace = await replaceBusinessLogo(
+    makeMockServiceClient({
+      updateResult: { data: null, error: { message: "RLS denied" } },
+      onUpload: (path) => {
+        rolledBackPath = path;
+      },
+      onRemove: (paths) => rolledBackRemoves.push(paths),
+    }),
+    SAMPLE_OWNER_ID,
+    profile,
+    oldPath,
+    validFile
+  );
+  assert.equal(dbFailReplace.ok, false);
+  assert.deepEqual(rolledBackRemoves, [[rolledBackPath]]);
+
+  // 5. Unexpected throw during DB update also rolls back newly uploaded object
+  let crashPath = "";
+  const crashRemoves: string[][] = [];
+  const crashReplace = await replaceBusinessLogo(
+    makeMockServiceClient({
+      throwOnUpdate: true,
+      onUpload: (path) => {
+        crashPath = path;
+      },
+      onRemove: (paths) => crashRemoves.push(paths),
+    }),
+    SAMPLE_OWNER_ID,
+    profile,
+    oldPath,
+    validFile
+  );
+  assert.equal(crashReplace.ok, false);
+  assert.deepEqual(crashRemoves, [[crashPath]]);
+
+  // 6. Upload failure returns clean error without calling DB update
+  const uploadFail = await replaceBusinessLogo(
+    makeMockServiceClient({
+      uploadError: { message: "Payload too large" },
+    }),
+    SAMPLE_OWNER_ID,
+    profile,
+    oldPath,
+    validFile
+  );
+  assert.equal(uploadFail.ok, false);
+  if (!uploadFail.ok) assert.ok(uploadFail.error.includes("Payload too large"));
+});
+
+test("removeBusinessLogo enforces ownership, preserves referenced logos, and handles DB errors", async () => {
+  const profile = makeProfileRecord();
+  const currentPath = profile.logo_path!;
+
+  // 1. Cross-user profile modification blocked
+  const denied = await removeBusinessLogo(
+    makeMockServiceClient({}),
+    SAMPLE_OWNER_ID,
+    makeProfileRecord({ user_id: SAMPLE_OTHER_ID }),
+    currentPath
+  );
+  assert.equal(denied.ok, false);
+
+  // 2. Unreferenced logo removed after DB update scoped by id + user_id
+  const eqCalls: Array<[string, string]> = [];
+  const removedUnref: string[][] = [];
+  const okUnref = await removeBusinessLogo(
+    makeMockServiceClient({
+      updateResult: { data: { ...profile, logo_path: null }, error: null },
+      isReferenced: false,
+      onQueryEq: (col, val) => eqCalls.push([col, val]),
+      onRemove: (paths) => removedUnref.push(paths),
+    }),
+    SAMPLE_OWNER_ID,
+    profile,
+    currentPath
+  );
+  assert.equal(okUnref.ok, true);
+  assert.deepEqual(eqCalls, [
+    ["id", profile.id],
+    ["user_id", SAMPLE_OWNER_ID],
+  ]);
+  assert.deepEqual(removedUnref, [[currentPath]]);
+
+  // 3. Referenced logo preserved in storage even after clearing active logo_path
+  const removedRef: string[][] = [];
+  const okRef = await removeBusinessLogo(
+    makeMockServiceClient({
+      updateResult: { data: { ...profile, logo_path: null }, error: null },
+      isReferenced: true,
+      onRemove: (paths) => removedRef.push(paths),
+    }),
+    SAMPLE_OWNER_ID,
+    profile,
+    currentPath
+  );
+  assert.equal(okRef.ok, true);
+  assert.equal(removedRef.length, 0);
+
+  // 4. DB failure does NOT delete storage object
+  const removedOnDbErr: string[][] = [];
+  const dbErr = await removeBusinessLogo(
+    makeMockServiceClient({
+      updateResult: { data: null, error: { message: "DB unavailable" } },
+      onRemove: (paths) => removedOnDbErr.push(paths),
+    }),
+    SAMPLE_OWNER_ID,
+    profile,
+    currentPath
+  );
+  assert.equal(dbErr.ok, false);
+  assert.equal(removedOnDbErr.length, 0);
 });
