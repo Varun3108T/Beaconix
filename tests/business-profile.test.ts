@@ -14,9 +14,13 @@ import {
   loadBusinessLogoDataUrl,
 } from "../src/lib/business-profile/logo";
 import {
+  DEFAULT_BILLING_CURRENCY,
+  DEFAULT_BILLING_TERMS,
+  loadBusinessBillingDefaults,
   loadBusinessProfile,
   removeBusinessLogo,
   replaceBusinessLogo,
+  resolveBillingDocumentDefaults,
   saveBusinessProfile,
   type BusinessProfileServiceClient,
 } from "../src/lib/business-profile/service";
@@ -929,4 +933,232 @@ test("removeBusinessLogo enforces ownership, preserves referenced logos, and han
   );
   assert.equal(dbErr.ok, false);
   assert.equal(removedOnDbErr.length, 0);
+});
+
+test("Step 5: loadBusinessBillingDefaults loads owner-scoped defaults, handles missing/partial/failed profiles gracefully", async () => {
+  const eqCalls: Array<[string, string]> = [];
+
+  // 1. Valid profile defaults normalized and validated against SUPPORTED_CURRENCIES
+  const validRes = await loadBusinessBillingDefaults(
+    makeMockServiceClient({
+      maybeSingleResult: {
+        data: {
+          user_id: SAMPLE_OWNER_ID,
+          default_currency: " usd ",
+          default_terms_and_conditions: "  Net 30 days.  ",
+        },
+        error: null,
+      },
+      onQueryEq: (col, val) => eqCalls.push([col, val]),
+    }),
+    SAMPLE_OWNER_ID
+  );
+  assert.equal(validRes.ok, true);
+  if (validRes.ok) {
+    assert.deepEqual(validRes.defaults, {
+      default_currency: "USD",
+      default_terms_and_conditions: "Net 30 days.",
+    });
+  }
+  assert.deepEqual(eqCalls, [["user_id", SAMPLE_OWNER_ID]]);
+
+  // 2. Missing profile returns ok with null defaults (non-blocking)
+  const missingRes = await loadBusinessBillingDefaults(
+    makeMockServiceClient({ maybeSingleResult: { data: null, error: null } }),
+    SAMPLE_OWNER_ID
+  );
+  assert.equal(missingRes.ok, true);
+  if (missingRes.ok) assert.equal(missingRes.defaults, null);
+
+  // 3. Partial profile / unsupported currency falls back cleanly per-field
+  const partialRes = await loadBusinessBillingDefaults(
+    makeMockServiceClient({
+      maybeSingleResult: {
+        data: {
+          user_id: SAMPLE_OWNER_ID,
+          default_currency: "ZZZ",
+          default_terms_and_conditions: "   ",
+        },
+        error: null,
+      },
+    }),
+    SAMPLE_OWNER_ID
+  );
+  assert.equal(partialRes.ok, true);
+  if (partialRes.ok) {
+    assert.deepEqual(partialRes.defaults, {
+      default_currency: null,
+      default_terms_and_conditions: null,
+    });
+  }
+
+  // 4. Cross-user row rejected defensively
+  const foreignRes = await loadBusinessBillingDefaults(
+    makeMockServiceClient({
+      maybeSingleResult: {
+        data: {
+          user_id: SAMPLE_OTHER_ID,
+          default_currency: "EUR",
+          default_terms_and_conditions: "Foreign terms",
+        },
+        error: null,
+      },
+    }),
+    SAMPLE_OWNER_ID
+  );
+  assert.equal(foreignRes.ok, false);
+
+  // 5. DB error does not throw and returns ok: false so caller keeps app defaults
+  const errRes = await loadBusinessBillingDefaults(
+    makeMockServiceClient({
+      maybeSingleResult: { data: null, error: { message: "network timeout" } },
+    }),
+    SAMPLE_OWNER_ID
+  );
+  assert.equal(errRes.ok, false);
+});
+
+test("Step 5: resolveBillingDocumentDefaults handles new quotations/invoices, drafts, async user edits, and immutability", () => {
+  const businessDefaults = {
+    default_currency: "EUR",
+    default_terms_and_conditions: "Payable within 14 days via SEPA.",
+  };
+
+  // 1 & 2. New quotation & new invoice both receive business defaults
+  for (const docType of ["quotation", "invoice"] as const) {
+    const resolved = resolveBillingDocumentDefaults({
+      isEdit: false,
+      defaultsApplied: false,
+      currentCurrency: DEFAULT_BILLING_CURRENCY,
+      currentTerms: DEFAULT_BILLING_TERMS,
+      currencyTouched: false,
+      termsTouched: false,
+      profileDefaults: businessDefaults,
+    });
+    assert.equal(resolved.currency, "EUR", `${docType} should receive default_currency`);
+    assert.equal(
+      resolved.terms,
+      "Payable within 14 days via SEPA.",
+      `${docType} should receive default_terms_and_conditions`
+    );
+    assert.equal(resolved.applied, true);
+  }
+
+  // 3. Missing profile preserves existing application defaults (INR / "")
+  const noProfile = resolveBillingDocumentDefaults({
+    isEdit: false,
+    defaultsApplied: false,
+    currentCurrency: DEFAULT_BILLING_CURRENCY,
+    currentTerms: DEFAULT_BILLING_TERMS,
+    currencyTouched: false,
+    termsTouched: false,
+    profileDefaults: null,
+  });
+  assert.equal(noProfile.currency, DEFAULT_BILLING_CURRENCY);
+  assert.equal(noProfile.terms, DEFAULT_BILLING_TERMS);
+  assert.equal(noProfile.applied, true);
+
+  // 4. Missing default_currency or missing default_terms preserves app default for the missing field
+  const onlyTerms = resolveBillingDocumentDefaults({
+    isEdit: false,
+    defaultsApplied: false,
+    currentCurrency: DEFAULT_BILLING_CURRENCY,
+    currentTerms: DEFAULT_BILLING_TERMS,
+    currencyTouched: false,
+    termsTouched: false,
+    profileDefaults: {
+      default_currency: null,
+      default_terms_and_conditions: "Custom terms only.",
+    },
+  });
+  assert.equal(onlyTerms.currency, DEFAULT_BILLING_CURRENCY);
+  assert.equal(onlyTerms.terms, "Custom terms only.");
+
+  const onlyCurrency = resolveBillingDocumentDefaults({
+    isEdit: false,
+    defaultsApplied: false,
+    currentCurrency: DEFAULT_BILLING_CURRENCY,
+    currentTerms: DEFAULT_BILLING_TERMS,
+    currencyTouched: false,
+    termsTouched: false,
+    profileDefaults: {
+      default_currency: "GBP",
+      default_terms_and_conditions: null,
+    },
+  });
+  assert.equal(onlyCurrency.currency, "GBP");
+  assert.equal(onlyCurrency.terms, DEFAULT_BILLING_TERMS);
+
+  // 5. Existing draft retains its saved currency and terms (never overwritten)
+  const existingDraft = resolveBillingDocumentDefaults({
+    isEdit: true,
+    defaultsApplied: false,
+    currentCurrency: "CAD",
+    currentTerms: "Saved draft terms.",
+    currencyTouched: false,
+    termsTouched: false,
+    profileDefaults: businessDefaults,
+  });
+  assert.equal(existingDraft.currency, "CAD");
+  assert.equal(existingDraft.terms, "Saved draft terms.");
+
+  // 6 & 8. Async profile load never overwrites user-entered currency or terms, and applies at most once
+  const userEditedBeforeLoad = resolveBillingDocumentDefaults({
+    isEdit: false,
+    defaultsApplied: false,
+    currentCurrency: "USD",
+    currentTerms: "User typed custom terms before profile loaded",
+    currencyTouched: true,
+    termsTouched: true,
+    profileDefaults: businessDefaults,
+  });
+  assert.equal(userEditedBeforeLoad.currency, "USD");
+  assert.equal(
+    userEditedBeforeLoad.terms,
+    "User typed custom terms before profile loaded"
+  );
+  assert.equal(userEditedBeforeLoad.applied, true);
+
+  // Subsequent re-run after defaultsApplied=true is a no-op even if business profile changes later
+  const afterUserChangedDefaults = resolveBillingDocumentDefaults({
+    isEdit: false,
+    defaultsApplied: true,
+    currentCurrency: "AUD",
+    currentTerms: "User override before saving",
+    currencyTouched: true,
+    termsTouched: true,
+    profileDefaults: {
+      default_currency: "SGD",
+      default_terms_and_conditions: "Later profile update",
+    },
+  });
+  assert.equal(afterUserChangedDefaults.currency, "AUD");
+  assert.equal(afterUserChangedDefaults.terms, "User override before saving");
+
+  // 9 & 10. Changing business defaults later does not mutate previously saved drafts or issued documents
+  const savedDocument = {
+    status: "Sent" as const,
+    currency: "INR",
+    terms: "Original terms at issuance",
+    issuer_snapshot: {
+      business_name: "Original Co",
+      default_currency: "INR",
+    },
+  };
+  const updatedBusinessProfile = {
+    default_currency: "USD",
+    default_terms_and_conditions: "Brand new global terms",
+  };
+  const checkEditOnSaved = resolveBillingDocumentDefaults({
+    isEdit: true,
+    defaultsApplied: true,
+    currentCurrency: savedDocument.currency,
+    currentTerms: savedDocument.terms,
+    currencyTouched: false,
+    termsTouched: false,
+    profileDefaults: updatedBusinessProfile,
+  });
+  assert.equal(checkEditOnSaved.currency, "INR");
+  assert.equal(checkEditOnSaved.terms, "Original terms at issuance");
+  assert.equal(savedDocument.issuer_snapshot.default_currency, "INR");
 });
