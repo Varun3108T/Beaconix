@@ -1,19 +1,53 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import { BUSINESS_LOGO_BUCKET, type PdfLogoImage } from "./types";
+import {
+  BUSINESS_LOGO_ALLOWED_MIME_TYPES,
+  BUSINESS_LOGO_BUCKET,
+  BUSINESS_LOGO_MAX_BYTES,
+  type PdfLogoImage,
+} from "./types";
 
-function blobToDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      if (typeof reader.result === "string") {
-        resolve(reader.result);
-      } else {
-        reject(new Error("Unable to convert logo blob to data URL."));
-      }
-    };
-    reader.onerror = () => reject(reader.error ?? new Error("FileReader error."));
-    reader.readAsDataURL(blob);
-  });
+type StorageDownloadBucket = {
+  download: (path: string) => Promise<{ data: Blob | null; error: unknown }>;
+};
+
+type StorageRemoveBucket = {
+  remove: (paths: string[]) => Promise<{ data: unknown; error: unknown }>;
+};
+
+export type LogoDownloadClient = {
+  storage: {
+    from: (bucket: string) => StorageDownloadBucket;
+  };
+};
+
+export type LogoCleanupClient = {
+  rpc: (
+    fn: string,
+    args: { p_logo_path: string }
+  ) => PromiseLike<{ data: unknown; error: unknown }>;
+  storage: {
+    from: (bucket: string) => StorageRemoveBucket;
+  };
+};
+
+async function blobToDataUrl(blob: Blob, mime: string): Promise<string> {
+  if (typeof FileReader !== "undefined") {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        if (typeof reader.result === "string") {
+          resolve(reader.result);
+        } else {
+          reject(new Error("Unable to convert logo blob to data URL."));
+        }
+      };
+      reader.onerror = () => reject(reader.error ?? new Error("FileReader error."));
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  // Fallback for Node.js / non-DOM test environments
+  const bytes = Buffer.from(await blob.arrayBuffer());
+  return `data:${mime};base64,${bytes.toString("base64")}`;
 }
 
 function convertImageDataUrlToPng(dataUrl: string): Promise<string> {
@@ -39,10 +73,11 @@ function convertImageDataUrlToPng(dataUrl: string): Promise<string> {
 /**
  * Downloads an authenticated user's private business logo from Supabase Storage
  * and converts it into a jsPDF-compatible PNG or JPEG data URL.
- * Returns null gracefully if the logo is missing or cannot be loaded.
+ * Never exposes public/signed Storage URLs. Handles missing, inaccessible,
+ * deleted, empty, oversized, and unsupported logo files gracefully by returning null.
  */
 export async function loadBusinessLogoDataUrl(
-  supabase: SupabaseClient,
+  supabase: LogoDownloadClient,
   logoPath: string | null | undefined
 ): Promise<PdfLogoImage | null> {
   if (!logoPath || !logoPath.trim()) return null;
@@ -54,18 +89,26 @@ export async function loadBusinessLogoDataUrl(
 
     if (error || !blob) return null;
 
-    const rawDataUrl = await blobToDataUrl(blob);
-    const mime = (blob.type || "").toLowerCase();
+    if (!Number.isFinite(blob.size) || blob.size <= 0 || blob.size > BUSINESS_LOGO_MAX_BYTES) {
+      return null;
+    }
 
-    if (mime === "image/jpeg" || mime === "image/jpg") {
+    const mime = (blob.type || "").toLowerCase().trim();
+    if (!(BUSINESS_LOGO_ALLOWED_MIME_TYPES as readonly string[]).includes(mime)) {
+      return null;
+    }
+
+    const rawDataUrl = await blobToDataUrl(blob, mime);
+
+    if (mime === "image/jpeg") {
       return { dataUrl: rawDataUrl, format: "JPEG" };
     }
     if (mime === "image/png") {
       return { dataUrl: rawDataUrl, format: "PNG" };
     }
 
-    // Convert WebP (or any other browser-decodable raster) to PNG for universal jsPDF compatibility
-    if (typeof document !== "undefined") {
+    // Convert WebP to PNG in browser environments for universal jsPDF compatibility
+    if (typeof document !== "undefined" && typeof Image !== "undefined") {
       const pngDataUrl = await convertImageDataUrlToPng(rawDataUrl);
       return { dataUrl: pngDataUrl, format: "PNG" };
     }
@@ -78,10 +121,10 @@ export async function loadBusinessLogoDataUrl(
 
 /**
  * Deletes an old logo object from Supabase Storage ONLY if no issued quotation
- * or invoice issuer_snapshot references it.
+ * or invoice issuer_snapshot references it. Fails safely (preserves the file) on error.
  */
 export async function deleteLogoIfUnreferenced(
-  supabase: SupabaseClient,
+  supabase: LogoCleanupClient,
   logoPath: string | null | undefined
 ): Promise<void> {
   if (!logoPath || !logoPath.trim()) return;

@@ -4,10 +4,15 @@ import {
   buildLogoStoragePath,
   formatIssuerAddressLines,
   isSupportedCurrency,
+  normalizeWebsiteUrl,
   resolveDocumentIssuer,
   validateBusinessProfileInput,
   validateLogoFile,
 } from "../src/lib/business-profile/validation";
+import {
+  deleteLogoIfUnreferenced,
+  loadBusinessLogoDataUrl,
+} from "../src/lib/business-profile/logo";
 import {
   EMPTY_BUSINESS_PROFILE_FORM,
   type BusinessProfileRecord,
@@ -316,4 +321,177 @@ test("Quotation, Invoice, and Payment Receipt PDFs generate cleanly with and wit
     logoImage: { dataUrl: SAMPLE_PNG_DATA_URL, format: "PNG" },
   });
   assert.ok(receiptWithProfile.output("arraybuffer").byteLength > 1000);
+});
+
+test("Website and business_name edge cases reject unsafe schemes and oversized names", () => {
+  assert.equal(normalizeWebsiteUrl("javascript:alert(1)").valid, false);
+  assert.equal(normalizeWebsiteUrl("data:text/html,<h1>x</h1>").valid, false);
+  assert.equal(normalizeWebsiteUrl("ftp://files.example.com").valid, false);
+  assert.equal(normalizeWebsiteUrl("not-a-domain").valid, false);
+
+  const okHttp = normalizeWebsiteUrl("https://beaconix.example/docs");
+  assert.equal(okHttp.valid, true);
+  if (okHttp.valid) assert.equal(okHttp.value, "https://beaconix.example/docs");
+
+  const tooLongName = validateBusinessProfileInput({
+    ...EMPTY_BUSINESS_PROFILE_FORM,
+    business_name: "A".repeat(161),
+  });
+  assert.equal(tooLongName.valid, false);
+});
+
+test("loadBusinessLogoDataUrl handles missing, inaccessible, empty, oversized, unsupported, and valid logos safely", async () => {
+  const missingRes = await loadBusinessLogoDataUrl(
+    {
+      storage: {
+        from: () => ({
+          download: async () => ({ data: null, error: { message: "Not found" } }),
+        }),
+      },
+    },
+    "   "
+  );
+  assert.equal(missingRes, null);
+
+  // Storage 403 / 404 error returns null without throwing
+  const inaccessibleRes = await loadBusinessLogoDataUrl(
+    {
+      storage: {
+        from: () => ({
+          download: async () => ({ data: null, error: { statusCode: 403 } }),
+        }),
+      },
+    },
+    "user-1/logo-1.png"
+  );
+  assert.equal(inaccessibleRes, null);
+
+  // Thrown network error returns null without throwing
+  const thrownRes = await loadBusinessLogoDataUrl(
+    {
+      storage: {
+        from: () => ({
+          download: async () => {
+            throw new Error("Network failure");
+          },
+        }),
+      },
+    },
+    "user-1/logo-1.png"
+  );
+  assert.equal(thrownRes, null);
+
+  // Empty 0-byte blob returns null
+  const emptyBlobRes = await loadBusinessLogoDataUrl(
+    {
+      storage: {
+        from: () => ({
+          download: async () => ({ data: new Blob([], { type: "image/png" }), error: null }),
+        }),
+      },
+    },
+    "user-1/logo-1.png"
+  );
+  assert.equal(emptyBlobRes, null);
+
+  // Unsupported MIME (SVG) returns null
+  const svgBlobRes = await loadBusinessLogoDataUrl(
+    {
+      storage: {
+        from: () => ({
+          download: async () => ({
+            data: new Blob(["<svg/>"], { type: "image/svg+xml" }),
+            error: null,
+          }),
+        }),
+      },
+    },
+    "user-1/logo-1.png"
+  );
+  assert.equal(svgBlobRes, null);
+
+  // Valid PNG blob returns jsPDF-compatible PNG data URL
+  const pngBytes = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+    "base64"
+  );
+  const validPng = await loadBusinessLogoDataUrl(
+    {
+      storage: {
+        from: () => ({
+          download: async () => ({ data: new Blob([pngBytes], { type: "image/png" }), error: null }),
+        }),
+      },
+    },
+    "user-1/logo-1.png"
+  );
+  assert.equal(validPng?.format, "PNG");
+  assert.ok(validPng?.dataUrl.startsWith("data:image/png;base64,"));
+
+  // Valid JPEG blob returns jsPDF-compatible JPEG data URL
+  const validJpg = await loadBusinessLogoDataUrl(
+    {
+      storage: {
+        from: () => ({
+          download: async () => ({ data: new Blob([new Uint8Array([0xff, 0xd8, 0xff])], { type: "image/jpeg" }), error: null }),
+        }),
+      },
+    },
+    "user-1/logo-1.jpg"
+  );
+  assert.equal(validJpg?.format, "JPEG");
+  assert.ok(validJpg?.dataUrl.startsWith("data:image/jpeg;base64,"));
+});
+
+test("deleteLogoIfUnreferenced preserves referenced or errored logos and deletes unreferenced ones", async () => {
+  const removedWhenReferenced: string[][] = [];
+  await deleteLogoIfUnreferenced(
+    {
+      rpc: async () => ({ data: true, error: null }),
+      storage: {
+        from: () => ({
+          remove: async (paths) => {
+            removedWhenReferenced.push(paths);
+            return { data: [], error: null };
+          },
+        }),
+      },
+    },
+    "user-1/logo-ref.png"
+  );
+  assert.equal(removedWhenReferenced.length, 0);
+
+  const removedOnRpcError: string[][] = [];
+  await deleteLogoIfUnreferenced(
+    {
+      rpc: async () => ({ data: null, error: { message: "RPC error" } }),
+      storage: {
+        from: () => ({
+          remove: async (paths) => {
+            removedOnRpcError.push(paths);
+            return { data: [], error: null };
+          },
+        }),
+      },
+    },
+    "user-1/logo-err.png"
+  );
+  assert.equal(removedOnRpcError.length, 0);
+
+  const removedWhenUnreferenced: string[][] = [];
+  await deleteLogoIfUnreferenced(
+    {
+      rpc: async () => ({ data: false, error: null }),
+      storage: {
+        from: () => ({
+          remove: async (paths) => {
+            removedWhenUnreferenced.push(paths);
+            return { data: [], error: null };
+          },
+        }),
+      },
+    },
+    "user-1/logo-unref.png"
+  );
+  assert.deepEqual(removedWhenUnreferenced, [["user-1/logo-unref.png"]]);
 });

@@ -32,6 +32,15 @@ export function normalizeWebsiteUrl(
   const cleaned = normalizeOptionalText(raw);
   if (!cleaned) return { valid: true, value: null };
 
+  // Explicitly reject non-HTTP(S) schemes such as javascript:, data:, file:, ftp:
+  const schemeMatch = cleaned.match(/^([a-zA-Z][a-zA-Z0-9+.-]*):/);
+  if (schemeMatch && !/^https?$/i.test(schemeMatch[1])) {
+    return {
+      valid: false,
+      error: "Website URL must use http:// or https:// (e.g. https://example.com).",
+    };
+  }
+
   const candidate = /^https?:\/\//i.test(cleaned) ? cleaned : `https://${cleaned}`;
   try {
     const parsed = new URL(candidate);
@@ -104,7 +113,7 @@ export function validateBusinessProfileInput(
     return {
       valid: false,
       error:
-        "GSTIN must be a valid 15-character code (e.g. 27ABCDE1234F1Z5), or leave it blank.",
+        "GSTIN format is invalid (expected 15-character format like 27ABCDE1234F1Z5; format check does not verify government registration), or leave it blank.",
     };
   }
 
