@@ -6,6 +6,7 @@ import {
   isSupportedCurrency,
   normalizeWebsiteUrl,
   resolveDocumentIssuer,
+  resolveReceiptIssuer,
   validateBusinessProfileInput,
   validateLogoFile,
 } from "../src/lib/business-profile/validation";
@@ -1161,4 +1162,523 @@ test("Step 5: resolveBillingDocumentDefaults handles new quotations/invoices, dr
   assert.equal(checkEditOnSaved.currency, "INR");
   assert.equal(checkEditOnSaved.terms, "Original terms at issuance");
   assert.equal(savedDocument.issuer_snapshot.default_currency, "INR");
+});
+
+test("Step 6: Draft vs Issued vs Legacy vs Receipt PDFs enforce issuer snapshot immutability, branding, and INR fallback", () => {
+  const sampleItem = {
+    id: "item-s6-1",
+    description: "Industrial Switchgear Inspection",
+    quantity: 2,
+    unit: "visits",
+    unit_price: 12500,
+    discount_percent: 10,
+    tax_percent: 18,
+    line_subtotal: 25000,
+    line_discount: 2500,
+    line_tax: 4050,
+    line_total: 26550,
+    created_at: "2026-12-01T00:00:00Z",
+  };
+
+  const liveProfile = makeProfileRecord({
+    business_name: "Current Live Brand Co",
+    legal_name: "Current Live Legal Pvt Ltd",
+    email: "live@currentbrand.test",
+    phone: "+91 90000 11111",
+    website: "https://currentbrand.test",
+    address_line_1: "Tower Z, Cyber Hub",
+    city: "Gurugram",
+    state: "Haryana",
+    postal_code: "122002",
+    country: "India",
+    gstin: "06AAAAA1111A1Z5",
+    tax_registration_number: "PAN-LIVE9999X",
+    payment_instructions: "Live Bank A/C 9999999",
+    logo_path: `${SAMPLE_OWNER_ID}/logo-live.png`,
+  });
+
+  const historicalSnapshot: IssuerSnapshot = {
+    business_name: "Historical Snapshot Works",
+    legal_name: "Historical Snapshot LLP",
+    email: "billing@historical.test",
+    phone: "+91 80000 22222",
+    website: "https://historical.test",
+    address_line_1: "Old Factory Road 42",
+    address_line_2: null,
+    city: "Jaipur",
+    state: "Rajasthan",
+    postal_code: "302001",
+    country: "India",
+    gstin: "08BBBBB2222B1Z5",
+    tax_registration_number: "PAN-HIST1111Y",
+    payment_instructions: "Historical Bank A/C 1111111",
+    logo_path: `${SAMPLE_OWNER_ID}/logo-hist.png`,
+  };
+
+  // 1. Draft invoice uses live business profile + renders all optional fields, INR fallback, and payment instructions
+  const draftIssuer = resolveDocumentIssuer({
+    status: "Draft",
+    issuerSnapshot: null,
+    liveProfile,
+  });
+  const draftPdf = buildBillingPdf({
+    type: "invoice",
+    documentNumber: "INV-00201",
+    status: "Draft",
+    issueDate: "2026-12-01",
+    secondaryDateLabel: "Due Date",
+    secondaryDate: "2026-12-31",
+    currency: "INR",
+    customerName: "Delta Engineering",
+    customerPhone: "+91 98765 00002",
+    items: [sampleItem],
+    subtotal: 25000,
+    discountAmount: 2500,
+    taxAmount: 4050,
+    total: 26550,
+    notes: "Draft inspection note.",
+    terms: "Draft payment terms.",
+    issuer: draftIssuer,
+    logoImage: { dataUrl: SAMPLE_PNG_DATA_URL, format: "PNG" },
+  });
+  const draftRaw = draftPdf.output();
+  assert.ok(draftRaw.includes("Current Live Brand Co"));
+  assert.ok(draftRaw.includes("Current Live Legal Pvt Ltd"));
+  assert.ok(draftRaw.includes("GSTIN: 06AAAAA1111A1Z5"));
+  assert.ok(draftRaw.includes("Tax Reg: PAN-LIVE9999X"));
+  assert.ok(draftRaw.includes("Live Bank A/C 9999999"));
+  assert.ok(draftRaw.includes("INR 26,550.00"));
+  assert.equal(draftRaw.includes("₹"), false);
+
+  // 2. Issued quotation strictly uses immutable issuer_snapshot even after live profile changed
+  const issuedQuoteIssuer = resolveDocumentIssuer({
+    status: "Sent",
+    issuerSnapshot: historicalSnapshot,
+    liveProfile,
+  });
+  const issuedQuotePdf = buildBillingPdf({
+    type: "quotation",
+    documentNumber: "QUO-00201",
+    status: "Sent",
+    issueDate: "2026-11-01",
+    secondaryDateLabel: "Valid Until",
+    secondaryDate: "2026-11-15",
+    currency: "INR",
+    customerName: "Delta Engineering",
+    customerPhone: "+91 98765 00002",
+    items: [sampleItem],
+    subtotal: 25000,
+    discountAmount: 2500,
+    taxAmount: 4050,
+    total: 26550,
+    notes: null,
+    terms: "Quotation valid for 14 days.",
+    issuer: issuedQuoteIssuer,
+    logoImage: null, // missing/inaccessible historical logo handled gracefully
+  });
+  const issuedQuoteRaw = issuedQuotePdf.output();
+  assert.ok(issuedQuoteRaw.includes("Historical Snapshot Works"));
+  assert.ok(issuedQuoteRaw.includes("GSTIN: 08BBBBB2222B1Z5"));
+  assert.equal(issuedQuoteRaw.includes("Current Live Brand Co"), false);
+  // Payment instructions belong to invoices, not quotations
+  assert.equal(issuedQuoteRaw.includes("Payment Instructions"), false);
+
+  // 3. Payment receipt strictly uses parent invoice's immutable issuer_snapshot (never live profile)
+  const receiptIssuer = resolveReceiptIssuer(historicalSnapshot);
+  assert.equal(receiptIssuer?.business_name, "Historical Snapshot Works");
+  const receiptPdf = buildPaymentReceiptPdf({
+    paymentNumber: "PAY-00201",
+    paymentDate: "2026-12-01",
+    status: "Completed",
+    customerName: "Delta Engineering",
+    customerPhone: "+91 98765 00002",
+    invoiceNumber: "INV-00200",
+    currency: "INR",
+    paymentAmount: 26550,
+    paymentMethod: "Bank Transfer",
+    referenceNumber: "UTR998877",
+    remainingBalance: 0,
+    notes: "Settled in full.",
+    issuer: receiptIssuer,
+    logoImage: null,
+  });
+  const receiptRaw = receiptPdf.output();
+  assert.ok(receiptRaw.includes("Historical Snapshot Works"));
+  assert.ok(receiptRaw.includes("GSTIN: 08BBBBB2222B1Z5"));
+  assert.ok(receiptRaw.includes("INR 26,550.00"));
+  assert.equal(receiptRaw.includes("Current Live Brand Co"), false);
+
+  // 4. Legacy issued invoice & legacy receipt with NULL issuer_snapshot retain BEACONIX branding without fabricated details
+  const legacyInvoiceIssuer = resolveDocumentIssuer({
+    status: "Paid",
+    issuerSnapshot: null,
+    liveProfile,
+  });
+  assert.equal(legacyInvoiceIssuer, null);
+  const legacyInvoicePdf = buildBillingPdf({
+    type: "invoice",
+    documentNumber: "INV-00001",
+    status: "Paid",
+    issueDate: "2026-01-10",
+    secondaryDateLabel: "Due Date",
+    secondaryDate: "2026-02-10",
+    currency: "INR",
+    customerName: "Legacy Client",
+    customerPhone: "+91 91111 00000",
+    items: [sampleItem],
+    subtotal: 25000,
+    discountAmount: 2500,
+    taxAmount: 4050,
+    total: 26550,
+    notes: null,
+    terms: null,
+    issuer: legacyInvoiceIssuer,
+    logoImage: null,
+  });
+  const legacyInvoiceRaw = legacyInvoicePdf.output();
+  assert.ok(legacyInvoiceRaw.includes("BEACONIX"));
+  assert.equal(legacyInvoiceRaw.includes("Current Live Brand Co"), false);
+  assert.equal(legacyInvoiceRaw.includes("GSTIN:"), false);
+  assert.equal(legacyInvoiceRaw.includes("Tax Reg:"), false);
+
+  const legacyReceiptIssuer = resolveReceiptIssuer(null);
+  assert.equal(legacyReceiptIssuer, null);
+  const legacyReceiptPdf = buildPaymentReceiptPdf({
+    paymentNumber: "PAY-00001",
+    paymentDate: "2026-01-15",
+    status: "Completed",
+    customerName: "Legacy Client",
+    customerPhone: "+91 91111 00000",
+    invoiceNumber: "INV-00001",
+    currency: "INR",
+    paymentAmount: 26550,
+    paymentMethod: "Cash",
+    referenceNumber: null,
+    remainingBalance: 0,
+    notes: null,
+    issuer: legacyReceiptIssuer,
+    logoImage: null,
+  });
+  const legacyReceiptRaw = legacyReceiptPdf.output();
+  assert.ok(legacyReceiptRaw.includes("BEACONIX"));
+  assert.equal(legacyReceiptRaw.includes("Current Live Brand Co"), false);
+
+  // 5. Corrupted/invalid logo dataUrl falls back safely without throwing; long names & multi-page terms paginate cleanly
+  const longIssuer: IssuerSnapshot = {
+    business_name:
+      "International Precision Electrical Engineering & Industrial Automation Infrastructure Solutions Private Limited",
+    legal_name:
+      "International Precision Electrical Engineering & Industrial Automation Infrastructure Solutions Holdings LLP",
+    email: "accounts-receivable@international-precision-engineering.example.com",
+    phone: "+91 98111 22334 / +91 124 4000000",
+    website: "https://international-precision-engineering.example.com/billing",
+    address_line_1:
+      "Plot 999, Tower D, 14th Floor, Global Business Park, Near Express Highway Interchange",
+    address_line_2: "Phase IV, Udyog Vihar Industrial Estate Extension",
+    city: "Gurugram",
+    state: "Haryana",
+    postal_code: "122015",
+    country: "India",
+    gstin: "06CCCCC3333C1Z5",
+    tax_registration_number: "PAN-LONG1234Z",
+    payment_instructions: "Wire transfer details:\n".repeat(15),
+    logo_path: `${SAMPLE_OWNER_ID}/logo-corrupt.png`,
+  };
+  const longTerms = Array.from(
+    { length: 65 },
+    (_, i) => `Clause ${i + 1}: Standard commercial billing and warranty obligation text for multi-page verification.`
+  ).join("\n");
+
+  const stressPdf = buildBillingPdf({
+    type: "invoice",
+    documentNumber: "INV-00999",
+    status: "Sent",
+    issueDate: "2026-12-01",
+    secondaryDateLabel: "Due Date",
+    secondaryDate: "2026-12-31",
+    currency: "INR",
+    customerName: "Enterprise Manufacturing & Heavy Logistics Corporation Pvt. Ltd.",
+    customerPhone: "+91 98765 99999",
+    items: [sampleItem],
+    subtotal: 25000,
+    discountAmount: 2500,
+    taxAmount: 4050,
+    total: 26550,
+    notes: "Stress test notes.",
+    terms: longTerms,
+    issuer: longIssuer,
+    logoImage: { dataUrl: "data:image/png;base64,NOT_VALID_PNG_BYTES", format: "PNG" },
+  });
+  assert.ok(stressPdf.getNumberOfPages() >= 2);
+});
+
+test("Step 6: Draft vs Issued PDFs, profile changes after issuance, receipt snapshots, legacy docs, missing logos, and long text pagination", () => {
+  const sampleItem = {
+    id: "item-s6",
+    description: "Electrical Panel Upgrade",
+    quantity: 1,
+    unit: "job",
+    unit_price: 25000,
+    discount_percent: 10,
+    tax_percent: 18,
+    line_subtotal: 25000,
+    line_discount: 2500,
+    line_tax: 4050,
+    line_total: 26550,
+    created_at: "2026-12-01T00:00:00Z",
+  };
+
+  const liveProfile = makeProfileRecord({
+    business_name: "Future Rebranded Corp",
+    legal_name: "Future Rebranded Legal Pvt Ltd",
+    email: "future@rebrand.test",
+    phone: "+91 99999 88888",
+    website: "https://future.rebrand.test",
+    gstin: "07ABCDE1234F1Z5",
+    tax_registration_number: "PAN-FUTURE9999",
+    payment_instructions: "Future Bank A/C 9999",
+    logo_path: `${SAMPLE_OWNER_ID}/logo-future.png`,
+  });
+
+  const issuedSnapshot: IssuerSnapshot = {
+    business_name: "Original Issued Co",
+    legal_name: "Original Issued Legal LLP",
+    email: "billing@original.test",
+    phone: "+91 88888 77777",
+    website: "https://original.test",
+    address_line_1: "Plot 9, Phase 2",
+    address_line_2: "Industrial Area",
+    city: "Gurugram",
+    state: "Haryana",
+    postal_code: "122001",
+    country: "India",
+    gstin: "06ABCDE1234F1Z5",
+    tax_registration_number: "PAN-ORIG1234F",
+    payment_instructions: "Original Bank | IFSC: ORIG0001 | UPI: orig@bank",
+    logo_path: `${SAMPLE_OWNER_ID}/logo-original.png`,
+  };
+
+  // 1. Draft invoice uses live business profile + preserves INR PDF fallback formatting
+  const draftIssuer = resolveDocumentIssuer({
+    status: "Draft",
+    issuerSnapshot: null,
+    liveProfile,
+  });
+  const draftPdf = buildBillingPdf({
+    type: "invoice",
+    documentNumber: "INV-DRAFT-1",
+    status: "Draft",
+    issueDate: "2026-12-02",
+    secondaryDateLabel: "Due Date",
+    secondaryDate: "2026-12-17",
+    currency: "INR",
+    customerName: "Acme Client",
+    customerPhone: "+91 90000 11111",
+    items: [sampleItem],
+    subtotal: 25000,
+    discountAmount: 2500,
+    taxAmount: 4050,
+    total: 26550,
+    notes: "Draft note",
+    terms: "Net 15",
+    issuer: draftIssuer,
+    logoImage: { dataUrl: SAMPLE_PNG_DATA_URL, format: "PNG" },
+  });
+  const draftText = draftPdf.output();
+  assert.ok(draftText.includes("Future Rebranded Corp"));
+  assert.ok(draftText.includes("07ABCDE1234F1Z5"));
+  assert.ok(draftText.includes("Future Bank A/C 9999"));
+  assert.ok(draftText.includes("INR 26,550.00"));
+  assert.equal(draftText.includes("₹"), false);
+
+  // 2. Issued quotation & invoice strictly use immutable issuer_snapshot even after profile changes
+  const issuedIssuer = resolveDocumentIssuer({
+    status: "Sent",
+    issuerSnapshot: issuedSnapshot,
+    liveProfile,
+  });
+  const issuedInvPdf = buildBillingPdf({
+    type: "invoice",
+    documentNumber: "INV-ISSUED-1",
+    status: "Sent",
+    issueDate: "2026-12-02",
+    secondaryDateLabel: "Due Date",
+    secondaryDate: "2026-12-17",
+    currency: "INR",
+    customerName: "Acme Client",
+    customerPhone: "+91 90000 11111",
+    items: [sampleItem],
+    subtotal: 25000,
+    discountAmount: 2500,
+    taxAmount: 4050,
+    total: 26550,
+    notes: null,
+    terms: "Original terms",
+    issuer: issuedIssuer,
+    logoImage: null, // missing/inaccessible historical logo handled gracefully
+  });
+  const issuedInvText = issuedInvPdf.output();
+  assert.ok(issuedInvText.includes("Original Issued Co"));
+  assert.ok(issuedInvText.includes("06ABCDE1234F1Z5"));
+  assert.ok(issuedInvText.includes("PAN-ORIG1234F"));
+  assert.ok(issuedInvText.includes("Original Bank"));
+  assert.equal(issuedInvText.includes("Future Rebranded Corp"), false);
+
+  // Quotation PDF renders terms but does NOT render Invoice-only Payment Instructions
+  const issuedQuotePdf = buildBillingPdf({
+    type: "quotation",
+    documentNumber: "QUO-ISSUED-1",
+    status: "Sent",
+    issueDate: "2026-12-02",
+    secondaryDateLabel: "Valid Until",
+    secondaryDate: "2026-12-16",
+    currency: "INR",
+    customerName: "Acme Client",
+    customerPhone: "+91 90000 11111",
+    items: [sampleItem],
+    subtotal: 25000,
+    discountAmount: 2500,
+    taxAmount: 4050,
+    total: 26550,
+    notes: null,
+    terms: "Quote valid for 14 days",
+    issuer: issuedIssuer,
+    logoImage: null,
+  });
+  const issuedQuoteText = issuedQuotePdf.output();
+  assert.ok(issuedQuoteText.includes("Original Issued Co"));
+  assert.ok(issuedQuoteText.includes("Quote valid for 14 days"));
+  assert.equal(issuedQuoteText.includes("Payment Instructions"), false);
+
+  // 3. Payment receipt strictly uses parent invoice's issuer_snapshot (never liveProfile)
+  const receiptIssuer = resolveReceiptIssuer(issuedSnapshot);
+  assert.equal(receiptIssuer?.business_name, "Original Issued Co");
+  const receiptPdf = buildPaymentReceiptPdf({
+    paymentNumber: "PAY-001",
+    paymentDate: "2026-12-02",
+    status: "Completed",
+    customerName: "Acme Client",
+    customerPhone: "+91 90000 11111",
+    invoiceNumber: "INV-ISSUED-1",
+    currency: "INR",
+    paymentAmount: 10000,
+    paymentMethod: "UPI",
+    referenceNumber: "UTR-999",
+    remainingBalance: 16550,
+    notes: "Partial payment",
+    issuer: receiptIssuer,
+    logoImage: null,
+  });
+  const receiptText = receiptPdf.output();
+  assert.ok(receiptText.includes("Original Issued Co"));
+  assert.ok(receiptText.includes("06ABCDE1234F1Z5"));
+  assert.ok(receiptText.includes("INR 10,000.00"));
+  assert.equal(receiptText.includes("Future Rebranded Corp"), false);
+
+  // 4. Legacy issued documents (NULL issuer_snapshot) keep BEACONIX branding without fabricated details
+  const legacyInvIssuer = resolveDocumentIssuer({
+    status: "Paid",
+    issuerSnapshot: null,
+    liveProfile,
+  });
+  assert.equal(legacyInvIssuer, null);
+  const legacyInvPdf = buildBillingPdf({
+    type: "invoice",
+    documentNumber: "INV-LEGACY-1",
+    status: "Paid",
+    issueDate: "2025-01-10",
+    secondaryDateLabel: "Due Date",
+    secondaryDate: "2025-01-25",
+    currency: "INR",
+    customerName: "Legacy Customer",
+    customerPhone: "+91 90000 22222",
+    items: [sampleItem],
+    subtotal: 25000,
+    discountAmount: 2500,
+    taxAmount: 4050,
+    total: 26550,
+    notes: null,
+    terms: null,
+    issuer: legacyInvIssuer,
+    logoImage: null,
+  });
+  const legacyInvText = legacyInvPdf.output();
+  assert.ok(legacyInvText.includes("BEACONIX"));
+  assert.equal(legacyInvText.includes("Future Rebranded Corp"), false);
+  assert.equal(legacyInvText.includes("GSTIN:"), false);
+  assert.equal(legacyInvText.includes("Tax Reg:"), false);
+
+  const legacyReceiptIssuer = resolveReceiptIssuer(null);
+  assert.equal(legacyReceiptIssuer, null);
+  const legacyReceiptPdf = buildPaymentReceiptPdf({
+    paymentNumber: "PAY-LEGACY-1",
+    paymentDate: "2025-01-12",
+    status: "Completed",
+    customerName: "Legacy Customer",
+    customerPhone: "+91 90000 22222",
+    invoiceNumber: "INV-LEGACY-1",
+    currency: "INR",
+    paymentAmount: 26550,
+    paymentMethod: "Bank Transfer",
+    referenceNumber: null,
+    remainingBalance: 0,
+    notes: null,
+    issuer: legacyReceiptIssuer,
+    logoImage: null,
+  });
+  const legacyReceiptText = legacyReceiptPdf.output();
+  assert.ok(legacyReceiptText.includes("BEACONIX"));
+  assert.equal(legacyReceiptText.includes("Future Rebranded Corp"), false);
+
+  // 5 & 6. Corrupted logo fallback + ultra-long business name, address, and multi-page terms paginate cleanly
+  const ultraLongIssuer: IssuerSnapshot = {
+    business_name:
+      "International Precision Electrical Engineering Maintenance & Industrial Automation Contractors Private Limited",
+    legal_name:
+      "International Precision Electrical Engineering Maintenance & Industrial Automation Solutions Worldwide Pvt Ltd",
+    email: "billing-department-accounts@international-precision-engineering.example.com",
+    phone: "+91 98765 43210",
+    website: "https://international-precision-engineering.example.com",
+    address_line_1:
+      "Building 42-B, Industrial Technology & Manufacturing Complex, Sector 18",
+    address_line_2: "Opposite National Highway 48 Service Road, Phase III",
+    city: "Gurugram",
+    state: "Haryana",
+    postal_code: "122015",
+    country: "India",
+    gstin: "06ABCDE1234F1Z5",
+    tax_registration_number: "PAN-LONG1234F",
+    payment_instructions: "Wire transfer instructions repeated. ".repeat(12),
+    logo_path: null,
+  };
+  const multiPageTerms = Array.from(
+    { length: 45 },
+    (_, i) => `Clause ${i + 1}: Standard commercial service terms and liability provisions apply to all deliverables.`
+  ).join("\n");
+
+  const longPdf = buildBillingPdf({
+    type: "invoice",
+    documentNumber: "INV-LONG-999",
+    status: "Sent",
+    issueDate: "2026-12-02",
+    secondaryDateLabel: "Due Date",
+    secondaryDate: "2026-12-31",
+    currency: "INR",
+    customerName: "Enterprise Manufacturing Conglomerate Limited",
+    customerPhone: "+91 90000 33333",
+    items: [sampleItem],
+    subtotal: 25000,
+    discountAmount: 2500,
+    taxAmount: 4050,
+    total: 26550,
+    notes: "Multi-page layout stress test.",
+    terms: multiPageTerms,
+    issuer: ultraLongIssuer,
+    // Intentionally invalid image data URL to verify graceful fallback without throwing
+    logoImage: { dataUrl: "data:image/png;base64,NOT_VALID_PNG", format: "PNG" },
+  });
+  assert.ok(longPdf.getNumberOfPages() >= 2, "Ultra-long terms should paginate onto multiple pages");
+  const longText = longPdf.output();
+  assert.ok(longText.includes("Page 1 of "));
+  assert.ok(longText.includes(`Page ${longPdf.getNumberOfPages()} of ${longPdf.getNumberOfPages()}`));
 });
