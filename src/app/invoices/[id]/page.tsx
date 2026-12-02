@@ -34,7 +34,10 @@ import type {
   BusinessProfileRecord,
   PdfLogoImage,
 } from "@/lib/business-profile/types";
-import { resolveDocumentIssuer } from "@/lib/business-profile/validation";
+import {
+  resolveDocumentIssuer,
+  resolveReceiptIssuer,
+} from "@/lib/business-profile/validation";
 import { loadBusinessLogoDataUrl } from "@/lib/business-profile/logo";
 
 export default function InvoiceDetailPage() {
@@ -83,7 +86,7 @@ export default function InvoiceDetailPage() {
     const loadInvoice = async () => {
       try {
         const supabase = createClient();
-        const [invRes, itemsRes, payRes, profileRes] = await Promise.all([
+        const [invRes, itemsRes, payRes] = await Promise.all([
           supabase.from("invoices").select("*").eq("id", invoiceId).single(),
           supabase
             .from("invoice_items")
@@ -96,7 +99,6 @@ export default function InvoiceDetailPage() {
             .eq("invoice_id", invoiceId)
             .order("payment_date", { ascending: false })
             .order("created_at", { ascending: false }),
-          supabase.from("business_profiles").select("*").maybeSingle(),
         ]);
 
         if (!active) return;
@@ -111,11 +113,33 @@ export default function InvoiceDetailPage() {
         setInvoice(inv);
         setItems((itemsRes.data as BillingItemRecord[]) ?? []);
         setPayments((payRes.data as PaymentRecord[]) ?? []);
-        setBusinessProfile(
-          !profileRes.error && profileRes.data
-            ? (profileRes.data as BusinessProfileRecord)
-            : null
-        );
+
+        // Only Draft invoices preview the live business profile; issued invoices & receipts strictly use issuer_snapshot
+        if (inv.status === "Draft") {
+          try {
+            const {
+              data: { user },
+            } = await supabase.auth.getUser();
+            if (active && user) {
+              const profileRes = await supabase
+                .from("business_profiles")
+                .select("*")
+                .eq("user_id", user.id)
+                .maybeSingle();
+              if (active) {
+                setBusinessProfile(
+                  !profileRes.error && profileRes.data
+                    ? (profileRes.data as BusinessProfileRecord)
+                    : null
+                );
+              }
+            }
+          } catch {
+            if (active) setBusinessProfile(null);
+          }
+        } else {
+          setBusinessProfile(null);
+        }
 
         if (inv.quotation_id) {
           const { data: quoteData } = await supabase
@@ -321,7 +345,11 @@ export default function InvoiceDetailPage() {
   ): PaymentReceiptPdfInput | null => {
     if (!invoice || payment.status !== "Completed") return null;
     // Receipts strictly use the issued invoice's frozen issuer_snapshot (never mutable live profile)
-    const receiptIssuer = invoice.issuer_snapshot ?? null;
+    const receiptIssuer = resolveReceiptIssuer(invoice.issuer_snapshot);
+    const receiptLogo =
+      receiptIssuer?.logo_path && receiptIssuer.logo_path === issuerLogoPath
+        ? logoImage
+        : null;
     return {
       paymentNumber: payment.payment_number,
       paymentDate: payment.payment_date,
@@ -338,7 +366,7 @@ export default function InvoiceDetailPage() {
         paymentSummary.outstandingBalance,
       notes: payment.notes,
       issuer: receiptIssuer,
-      logoImage: receiptIssuer?.logo_path ? logoImage : null,
+      logoImage: receiptLogo,
     };
   };
 

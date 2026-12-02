@@ -62,7 +62,7 @@ export default function QuotationDetailPage() {
       try {
         const supabase = createClient();
 
-        const [quoteRes, itemsRes, invRes, profileRes] = await Promise.all([
+        const [quoteRes, itemsRes, invRes] = await Promise.all([
           supabase.from("quotations").select("*").eq("id", quotationId).single(),
           supabase
             .from("quotation_items")
@@ -74,15 +74,16 @@ export default function QuotationDetailPage() {
             .select("id, invoice_number")
             .eq("quotation_id", quotationId)
             .maybeSingle(),
-          supabase.from("business_profiles").select("*").maybeSingle(),
         ]);
 
         if (!active) return;
 
+        let loadedQuotation: QuotationRecord | null = null;
         if (quoteRes.error) {
           setErrorMessage("Quotation not found or access denied.");
         } else {
-          setQuotation(quoteRes.data as QuotationRecord);
+          loadedQuotation = quoteRes.data as QuotationRecord;
+          setQuotation(loadedQuotation);
         }
 
         if (!itemsRes.error && itemsRes.data) {
@@ -95,8 +96,29 @@ export default function QuotationDetailPage() {
           setLinkedInvoice(null);
         }
 
-        if (!profileRes.error && profileRes.data) {
-          setBusinessProfile(profileRes.data as BusinessProfileRecord);
+        // Only Draft quotations preview the live business profile; issued quotations strictly use issuer_snapshot
+        if (loadedQuotation?.status === "Draft") {
+          try {
+            const {
+              data: { user },
+            } = await supabase.auth.getUser();
+            if (active && user) {
+              const profileRes = await supabase
+                .from("business_profiles")
+                .select("*")
+                .eq("user_id", user.id)
+                .maybeSingle();
+              if (active) {
+                setBusinessProfile(
+                  !profileRes.error && profileRes.data
+                    ? (profileRes.data as BusinessProfileRecord)
+                    : null
+                );
+              }
+            }
+          } catch {
+            if (active) setBusinessProfile(null);
+          }
         } else {
           setBusinessProfile(null);
         }

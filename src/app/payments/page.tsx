@@ -29,6 +29,7 @@ import {
 } from "@/lib/billing/types";
 import type { PdfLogoImage } from "@/lib/business-profile/types";
 import { loadBusinessLogoDataUrl } from "@/lib/business-profile/logo";
+import { resolveReceiptIssuer } from "@/lib/business-profile/validation";
 
 const PAGE_SIZE = 10;
 
@@ -245,7 +246,7 @@ export default function PaymentsPage() {
       p.invoices.total,
       paymentsByInvoice[p.invoice_id] ?? []
     );
-    const receiptIssuer = p.invoices.issuer_snapshot ?? null;
+    const receiptIssuer = resolveReceiptIssuer(p.invoices.issuer_snapshot);
     const receiptLogo = receiptIssuer?.logo_path
       ? logoCache[receiptIssuer.logo_path] ?? null
       : null;
