@@ -276,6 +276,21 @@ export function resolveDocumentIssuer(params: {
 }
 
 /**
+ * Resolves the authoritative issuer for a payment receipt.
+ * Payment receipts STRICTLY use the parent invoice's immutable issuer_snapshot
+ * and NEVER read from the mutable live business profile. Legacy invoices with
+ * NULL issuer_snapshot return null so legacy BEACONIX branding is preserved.
+ */
+export function resolveReceiptIssuer(
+  parentInvoiceSnapshot?: IssuerSnapshot | null
+): IssuerSnapshot | null {
+  if (!parentInvoiceSnapshot || !normalizeOptionalText(parentInvoiceSnapshot.business_name)) {
+    return null;
+  }
+  return parentInvoiceSnapshot;
+}
+
+/**
  * Formats non-empty address components into clean display lines with no empty labels
  * or stray punctuation.
  */
