@@ -31,11 +31,11 @@ export function ReportFiltersBar({
   onReset,
 }: ReportFiltersBarProps) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-[#111113]">
+    <section className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-[#080808]">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         {/* Preset buttons */}
         <div className="space-y-1.5">
-          <div className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+          <div className="text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
             Date Range Preset
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -48,8 +48,8 @@ export function ReportFiltersBar({
                   onClick={() => onPresetChange(item.value)}
                   className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                     isActive
-                      ? "bg-indigo-600 text-white shadow-sm"
-                      : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                      ? "bg-black text-white shadow-sm dark:bg-white dark:text-black"
+                      : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
                   }`}
                 >
                   {item.label}
@@ -64,7 +64,7 @@ export function ReportFiltersBar({
           <div className="flex flex-col gap-1">
             <label
               htmlFor="report-start-date"
-              className="text-xs font-medium text-slate-600 dark:text-zinc-400"
+              className="text-xs font-medium text-zinc-600 dark:text-zinc-400"
             >
               Start date
             </label>
@@ -73,14 +73,14 @@ export function ReportFiltersBar({
               type="date"
               value={startDate}
               onChange={(e) => onStartDateChange(e.target.value)}
-              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+              className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-black focus:border-black dark:focus:border-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
             />
           </div>
 
           <div className="flex flex-col gap-1">
             <label
               htmlFor="report-end-date"
-              className="text-xs font-medium text-slate-600 dark:text-zinc-400"
+              className="text-xs font-medium text-zinc-600 dark:text-zinc-400"
             >
               End date
             </label>
@@ -89,7 +89,7 @@ export function ReportFiltersBar({
               type="date"
               value={endDate}
               onChange={(e) => onEndDateChange(e.target.value)}
-              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+              className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-black focus:border-black dark:focus:border-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
             />
           </div>
 
@@ -97,7 +97,7 @@ export function ReportFiltersBar({
             <div className="flex flex-col gap-1">
               <label
                 htmlFor="report-currency"
-                className="text-xs font-medium text-slate-600 dark:text-zinc-400"
+                className="text-xs font-medium text-zinc-600 dark:text-zinc-400"
               >
                 Currency
               </label>
@@ -105,7 +105,7 @@ export function ReportFiltersBar({
                 id="report-currency"
                 value={selectedCurrency}
                 onChange={(e) => onCurrencyChange(e.target.value)}
-                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-medium text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm font-medium text-black focus:border-black dark:focus:border-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
               >
                 {currencies.map((cur) => (
                   <option key={cur} value={cur}>
@@ -119,7 +119,7 @@ export function ReportFiltersBar({
           <button
             type="button"
             onClick={onReset}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+            className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
           >
             Reset Filters
           </button>
@@ -135,16 +135,16 @@ export function ReportFiltersBar({
         </div>
       )}
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs text-slate-500 dark:border-zinc-800/80 dark:text-zinc-400">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs text-zinc-500 dark:border-zinc-800/80 dark:text-zinc-400">
         <span>
           <strong>Operational billing analytics:</strong> Invoiced figures filter by{" "}
-          <code className="rounded bg-slate-100 px-1 py-0.5 dark:bg-zinc-800">issue_date</code>,
+          <code className="rounded bg-zinc-100 px-1 py-0.5 dark:bg-zinc-800">issue_date</code>,
           collections by{" "}
-          <code className="rounded bg-slate-100 px-1 py-0.5 dark:bg-zinc-800">payment_date</code>,
+          <code className="rounded bg-zinc-100 px-1 py-0.5 dark:bg-zinc-800">payment_date</code>,
           and receivables aging reflects current open balances as of today.
         </span>
         {currencies.length > 1 && (
-          <span className="font-medium text-indigo-600 dark:text-indigo-400">
+          <span className="font-medium text-zinc-900 dark:text-white">
             Showing {selectedCurrency} only (currencies are never mixed)
           </span>
         )}

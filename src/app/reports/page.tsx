@@ -58,7 +58,7 @@ function DeltaBadge({
   const delta = computePeriodDeltaPercent(current, previous);
   if (delta === null) {
     return (
-      <span className="mt-1 inline-block text-[11px] text-slate-500 dark:text-zinc-400">
+      <span className="mt-1 inline-block text-[11px] text-zinc-500 dark:text-zinc-400">
         Prior period: 0
       </span>
     );
@@ -90,7 +90,7 @@ function PaginationControls({
   const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
   if (totalItems <= PAGE_SIZE) return null;
   return (
-    <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-600 dark:border-zinc-800 dark:text-zinc-400">
+    <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
       <span>
         Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, totalItems)} of{" "}
         {totalItems}
@@ -100,7 +100,7 @@ function PaginationControls({
           type="button"
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
-          className="rounded-md border border-slate-200 px-2.5 py-1 font-medium disabled:opacity-40 dark:border-zinc-700"
+          className="rounded-md border border-zinc-200 px-2.5 py-1 font-medium disabled:opacity-40 dark:border-zinc-700"
         >
           Previous
         </button>
@@ -111,7 +111,7 @@ function PaginationControls({
           type="button"
           disabled={page >= totalPages}
           onClick={() => onPageChange(page + 1)}
-          className="rounded-md border border-slate-200 px-2.5 py-1 font-medium disabled:opacity-40 dark:border-zinc-700"
+          className="rounded-md border border-zinc-200 px-2.5 py-1 font-medium disabled:opacity-40 dark:border-zinc-700"
         >
           Next
         </button>
@@ -329,16 +329,16 @@ export default function ReportsPage() {
   );
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#09090b] dark:text-[#f4f4f5]">
+    <div className="min-h-screen bg-[#fafafa] text-black dark:bg-black dark:text-white">
       <AppHeader />
 
       <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+            <h1 className="text-2xl font-bold tracking-tight text-black dark:text-white">
               Reports &amp; Financial Analytics
             </h1>
-            <p className="text-sm text-slate-500 dark:text-zinc-400">
+            <p className="text-sm text-zinc-500 dark:text-zinc-400">
               Track operational billing performance, receivables aging, payment collections, and customer revenue.
             </p>
           </div>
@@ -356,7 +356,7 @@ export default function ReportsPage() {
                   todayStr,
                 })
               }
-              className="rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:opacity-50"
+              className="rounded-lg bg-black px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200 disabled:opacity-50"
             >
               Export Financial Summary PDF
             </button>
@@ -404,7 +404,7 @@ export default function ReportsPage() {
             {Array.from({ length: 5 }).map((_, i) => (
               <div
                 key={i}
-                className="h-24 animate-pulse rounded-xl border border-slate-200 bg-white dark:border-zinc-800 dark:bg-[#111113]"
+                className="h-24 animate-pulse rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-[#080808]"
               />
             ))}
           </div>
@@ -413,13 +413,13 @@ export default function ReportsPage() {
             {/* ============================================================
                 SECTION 1: REVENUE ANALYTICS
                ============================================================ */}
-            <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-[#111113]">
+            <section className="space-y-4 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-[#080808]">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+                  <h2 className="text-base font-semibold text-black dark:text-white">
                     Revenue Analytics ({activeCurrency})
                   </h2>
-                  <p className="text-xs text-slate-500 dark:text-zinc-400">
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
                     Operational billing totals from issued invoices (Draft &amp; Cancelled excluded) and completed payments.
                   </p>
                 </div>
@@ -436,7 +436,7 @@ export default function ReportsPage() {
                         })
                       )
                     }
-                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                    className="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
                   >
                     Export CSV
                   </button>
@@ -452,7 +452,7 @@ export default function ReportsPage() {
                         todayStr,
                       })
                     }
-                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                    className="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
                   >
                     Export PDF
                   </button>
@@ -460,9 +460,9 @@ export default function ReportsPage() {
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-                <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 dark:border-zinc-800 dark:bg-zinc-900/50">
-                  <div className="text-xs font-medium text-slate-500 dark:text-zinc-400">Total Invoiced</div>
-                  <div className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
+                <div className="rounded-lg border border-zinc-200 bg-zinc-50/70 p-3.5 dark:border-zinc-800 dark:bg-zinc-900/50">
+                  <div className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Total Invoiced</div>
+                  <div className="mt-1 text-xl font-bold text-black dark:text-white">
                     {formatCurrency(revenueSummary?.total_invoiced ?? 0, activeCurrency)}
                   </div>
                   <DeltaBadge
@@ -472,8 +472,8 @@ export default function ReportsPage() {
                   />
                 </div>
 
-                <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 dark:border-zinc-800 dark:bg-zinc-900/50">
-                  <div className="text-xs font-medium text-slate-500 dark:text-zinc-400">Total Collected</div>
+                <div className="rounded-lg border border-zinc-200 bg-zinc-50/70 p-3.5 dark:border-zinc-800 dark:bg-zinc-900/50">
+                  <div className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Total Collected</div>
                   <div className="mt-1 text-xl font-bold text-emerald-600 dark:text-emerald-400">
                     {formatCurrency(revenueSummary?.total_collected ?? 0, activeCurrency)}
                   </div>
@@ -484,32 +484,32 @@ export default function ReportsPage() {
                   />
                 </div>
 
-                <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 dark:border-zinc-800 dark:bg-zinc-900/50">
-                  <div className="text-xs font-medium text-slate-500 dark:text-zinc-400">Outstanding Balance</div>
+                <div className="rounded-lg border border-zinc-200 bg-zinc-50/70 p-3.5 dark:border-zinc-800 dark:bg-zinc-900/50">
+                  <div className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Outstanding Balance</div>
                   <div className="mt-1 text-xl font-bold text-amber-600 dark:text-amber-400">
                     {formatCurrency(revenueSummary?.outstanding_balance ?? 0, activeCurrency)}
                   </div>
-                  <span className="mt-1 inline-block text-[11px] text-slate-500 dark:text-zinc-400">
+                  <span className="mt-1 inline-block text-[11px] text-zinc-500 dark:text-zinc-400">
                     Open as of {todayStr}
                   </span>
                 </div>
 
-                <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 dark:border-zinc-800 dark:bg-zinc-900/50">
-                  <div className="text-xs font-medium text-slate-500 dark:text-zinc-400">Overdue Balance</div>
+                <div className="rounded-lg border border-zinc-200 bg-zinc-50/70 p-3.5 dark:border-zinc-800 dark:bg-zinc-900/50">
+                  <div className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Overdue Balance</div>
                   <div className="mt-1 text-xl font-bold text-rose-600 dark:text-rose-400">
                     {formatCurrency(revenueSummary?.overdue_balance ?? 0, activeCurrency)}
                   </div>
-                  <span className="mt-1 inline-block text-[11px] text-slate-500 dark:text-zinc-400">
+                  <span className="mt-1 inline-block text-[11px] text-zinc-500 dark:text-zinc-400">
                     Past due date
                   </span>
                 </div>
 
-                <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 dark:border-zinc-800 dark:bg-zinc-900/50">
-                  <div className="text-xs font-medium text-slate-500 dark:text-zinc-400">Invoices Issued</div>
-                  <div className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
+                <div className="rounded-lg border border-zinc-200 bg-zinc-50/70 p-3.5 dark:border-zinc-800 dark:bg-zinc-900/50">
+                  <div className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Invoices Issued</div>
+                  <div className="mt-1 text-xl font-bold text-black dark:text-white">
                     {revenueSummary?.invoice_count ?? 0}
                   </div>
-                  <span className="mt-1 inline-block text-[11px] text-slate-500 dark:text-zinc-400">
+                  <span className="mt-1 inline-block text-[11px] text-zinc-500 dark:text-zinc-400">
                     In selected period
                   </span>
                 </div>
@@ -523,13 +523,13 @@ export default function ReportsPage() {
             {/* ============================================================
                 SECTION 2: RECEIVABLES & OVERDUE AGING
                ============================================================ */}
-            <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-[#111113]">
+            <section className="space-y-4 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-[#080808]">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+                  <h2 className="text-base font-semibold text-black dark:text-white">
                     Receivables &amp; Overdue Aging ({activeCurrency})
                   </h2>
-                  <p className="text-xs text-slate-500 dark:text-zinc-400">
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
                     Current open balances across 5 mutually exclusive aging buckets (excludes Draft, Cancelled, and fully paid invoices).
                   </p>
                 </div>
@@ -542,7 +542,7 @@ export default function ReportsPage() {
                         buildReceivablesCsv(receivablesRows)
                       )
                     }
-                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                    className="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
                   >
                     Export Receivables CSV
                   </button>
@@ -554,7 +554,7 @@ export default function ReportsPage() {
                         buildAgingSummaryCsv(agingBuckets, activeCurrency)
                       )
                     }
-                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                    className="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
                   >
                     Export Aging CSV
                   </button>
@@ -571,7 +571,7 @@ export default function ReportsPage() {
                         todayStr,
                       })
                     }
-                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                    className="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
                   >
                     Export PDF
                   </button>
@@ -579,39 +579,39 @@ export default function ReportsPage() {
               </div>
 
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-                <div className="rounded-lg border border-slate-200 p-3 dark:border-zinc-800">
-                  <div className="text-xs text-slate-500 dark:text-zinc-400">Total Outstanding</div>
-                  <div className="mt-1 text-base font-bold text-slate-900 dark:text-white">
+                <div className="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800">
+                  <div className="text-xs text-zinc-500 dark:text-zinc-400">Total Outstanding</div>
+                  <div className="mt-1 text-base font-bold text-black dark:text-white">
                     {formatCurrency(receivablesSummary?.total_outstanding ?? 0, activeCurrency)}
                   </div>
                 </div>
-                <div className="rounded-lg border border-slate-200 p-3 dark:border-zinc-800">
-                  <div className="text-xs text-slate-500 dark:text-zinc-400">Total Overdue</div>
+                <div className="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800">
+                  <div className="text-xs text-zinc-500 dark:text-zinc-400">Total Overdue</div>
                   <div className="mt-1 text-base font-bold text-rose-600 dark:text-rose-400">
                     {formatCurrency(receivablesSummary?.total_overdue ?? 0, activeCurrency)}
                   </div>
                 </div>
-                <div className="rounded-lg border border-slate-200 p-3 dark:border-zinc-800">
-                  <div className="text-xs text-slate-500 dark:text-zinc-400">Current (Not Due)</div>
+                <div className="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800">
+                  <div className="text-xs text-zinc-500 dark:text-zinc-400">Current (Not Due)</div>
                   <div className="mt-1 text-base font-bold text-emerald-600 dark:text-emerald-400">
                     {formatCurrency(receivablesSummary?.current_receivables ?? 0, activeCurrency)}
                   </div>
                 </div>
-                <div className="rounded-lg border border-slate-200 p-3 dark:border-zinc-800">
-                  <div className="text-xs text-slate-500 dark:text-zinc-400">Overdue Invoices</div>
-                  <div className="mt-1 text-base font-bold text-slate-900 dark:text-white">
+                <div className="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800">
+                  <div className="text-xs text-zinc-500 dark:text-zinc-400">Overdue Invoices</div>
+                  <div className="mt-1 text-base font-bold text-black dark:text-white">
                     {receivablesSummary?.overdue_count ?? 0}
                   </div>
                 </div>
-                <div className="rounded-lg border border-slate-200 p-3 dark:border-zinc-800">
-                  <div className="text-xs text-slate-500 dark:text-zinc-400">Partially Paid</div>
-                  <div className="mt-1 text-base font-bold text-slate-900 dark:text-white">
+                <div className="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800">
+                  <div className="text-xs text-zinc-500 dark:text-zinc-400">Partially Paid</div>
+                  <div className="mt-1 text-base font-bold text-black dark:text-white">
                     {receivablesSummary?.partially_paid_count ?? 0}
                   </div>
                 </div>
-                <div className="rounded-lg border border-slate-200 p-3 dark:border-zinc-800">
-                  <div className="text-xs text-slate-500 dark:text-zinc-400">Unpaid Invoices</div>
-                  <div className="mt-1 text-base font-bold text-slate-900 dark:text-white">
+                <div className="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800">
+                  <div className="text-xs text-zinc-500 dark:text-zinc-400">Unpaid Invoices</div>
+                  <div className="mt-1 text-base font-bold text-black dark:text-white">
                     {receivablesSummary?.unpaid_count ?? 0}
                   </div>
                 </div>
@@ -620,9 +620,9 @@ export default function ReportsPage() {
               <AgingBucketsChart buckets={agingBuckets} currency={activeCurrency} />
 
               <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-slate-200 text-sm dark:divide-zinc-800">
+                <table className="min-w-full divide-y divide-zinc-200 text-sm dark:divide-zinc-800">
                   <thead>
-                    <tr className="text-left text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+                    <tr className="text-left text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                       <th className="py-2.5 pr-4">Invoice</th>
                       <th className="py-2.5 pr-4">Customer</th>
                       <th className="py-2.5 pr-4">
@@ -634,7 +634,7 @@ export default function ReportsPage() {
                               dir: s.field === "due_date" && s.dir === "asc" ? "desc" : "asc",
                             }))
                           }
-                          className="hover:text-slate-900 dark:hover:text-white"
+                          className="hover:text-black dark:hover:text-white"
                         >
                           Due Date {recSort.field === "due_date" ? (recSort.dir === "asc" ? "↑" : "↓") : ""}
                         </button>
@@ -650,7 +650,7 @@ export default function ReportsPage() {
                               dir: s.field === "outstanding_amount" && s.dir === "desc" ? "asc" : "desc",
                             }))
                           }
-                          className="hover:text-slate-900 dark:hover:text-white"
+                          className="hover:text-black dark:hover:text-white"
                         >
                           Outstanding{" "}
                           {recSort.field === "outstanding_amount" ? (recSort.dir === "asc" ? "↑" : "↓") : ""}
@@ -665,7 +665,7 @@ export default function ReportsPage() {
                               dir: s.field === "days_overdue" && s.dir === "desc" ? "asc" : "desc",
                             }))
                           }
-                          className="hover:text-slate-900 dark:hover:text-white"
+                          className="hover:text-black dark:hover:text-white"
                         >
                           Days Overdue{" "}
                           {recSort.field === "days_overdue" ? (recSort.dir === "asc" ? "↑" : "↓") : ""}
@@ -675,39 +675,39 @@ export default function ReportsPage() {
                       <th className="py-2.5">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-zinc-800/70">
+                  <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
                     {pagedReceivables.length === 0 ? (
                       <tr>
-                        <td colSpan={9} className="py-6 text-center text-sm text-slate-500 dark:text-zinc-400">
+                        <td colSpan={9} className="py-6 text-center text-sm text-zinc-500 dark:text-zinc-400">
                           No open receivables for {activeCurrency}.
                         </td>
                       </tr>
                     ) : (
                       pagedReceivables.map((row) => (
-                        <tr key={row.id} className="hover:bg-slate-50/70 dark:hover:bg-zinc-900/40">
+                        <tr key={row.id} className="hover:bg-zinc-50/70 dark:hover:bg-zinc-900/40">
                           <td className="py-2.5 pr-4 font-medium">
                             <Link
                               href={`/invoices/${row.id}`}
-                              className="text-indigo-600 hover:underline dark:text-indigo-400"
+                              className="text-zinc-900 hover:underline dark:text-white"
                             >
                               {row.invoice_number}
                             </Link>
                           </td>
-                          <td className="py-2.5 pr-4 text-slate-700 dark:text-zinc-200">{row.customer_name}</td>
-                          <td className="py-2.5 pr-4 text-slate-600 dark:text-zinc-400">{row.due_date ?? "—"}</td>
-                          <td className="py-2.5 pr-4 text-right text-slate-700 dark:text-zinc-300">
+                          <td className="py-2.5 pr-4 text-zinc-700 dark:text-zinc-200">{row.customer_name}</td>
+                          <td className="py-2.5 pr-4 text-zinc-600 dark:text-zinc-400">{row.due_date ?? "—"}</td>
+                          <td className="py-2.5 pr-4 text-right text-zinc-700 dark:text-zinc-300">
                             {formatCurrency(row.total, row.currency)}
                           </td>
                           <td className="py-2.5 pr-4 text-right text-emerald-600 dark:text-emerald-400">
                             {formatCurrency(row.amount_paid, row.currency)}
                           </td>
-                          <td className="py-2.5 pr-4 text-right font-semibold text-slate-900 dark:text-white">
+                          <td className="py-2.5 pr-4 text-right font-semibold text-black dark:text-white">
                             {formatCurrency(row.outstanding_amount, row.currency)}
                           </td>
-                          <td className="py-2.5 pr-4 text-right text-slate-700 dark:text-zinc-300">
+                          <td className="py-2.5 pr-4 text-right text-zinc-700 dark:text-zinc-300">
                             {row.days_overdue}
                           </td>
-                          <td className="py-2.5 pr-4 text-xs text-slate-600 dark:text-zinc-400">
+                          <td className="py-2.5 pr-4 text-xs text-zinc-600 dark:text-zinc-400">
                             {AGING_BUCKET_LABELS[row.aging_bucket]}
                           </td>
                           <td className="py-2.5">
@@ -730,13 +730,13 @@ export default function ReportsPage() {
             {/* ============================================================
                 SECTION 3: PAYMENT ANALYTICS
                ============================================================ */}
-            <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-[#111113]">
+            <section className="space-y-4 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-[#080808]">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+                  <h2 className="text-base font-semibold text-black dark:text-white">
                     Payment Analytics ({activeCurrency})
                   </h2>
-                  <p className="text-xs text-slate-500 dark:text-zinc-400">
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
                     Completed payment collections by method. Reversed payments are excluded from collections and tracked separately for audit visibility.
                   </p>
                 </div>
@@ -749,7 +749,7 @@ export default function ReportsPage() {
                         buildPaymentsCsv(paymentRows)
                       )
                     }
-                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                    className="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
                   >
                     Export CSV
                   </button>
@@ -766,7 +766,7 @@ export default function ReportsPage() {
                         todayStr,
                       })
                     }
-                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                    className="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
                   >
                     Export PDF
                   </button>
@@ -774,21 +774,21 @@ export default function ReportsPage() {
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="rounded-lg border border-slate-200 p-3.5 dark:border-zinc-800">
-                  <div className="text-xs text-slate-500 dark:text-zinc-400">Total Collected</div>
+                <div className="rounded-lg border border-zinc-200 p-3.5 dark:border-zinc-800">
+                  <div className="text-xs text-zinc-500 dark:text-zinc-400">Total Collected</div>
                   <div className="mt-1 text-xl font-bold text-emerald-600 dark:text-emerald-400">
                     {formatCurrency(paymentSummary?.total_collected ?? 0, activeCurrency)}
                   </div>
                 </div>
-                <div className="rounded-lg border border-slate-200 p-3.5 dark:border-zinc-800">
-                  <div className="text-xs text-slate-500 dark:text-zinc-400">Completed Transactions</div>
-                  <div className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
+                <div className="rounded-lg border border-zinc-200 p-3.5 dark:border-zinc-800">
+                  <div className="text-xs text-zinc-500 dark:text-zinc-400">Completed Transactions</div>
+                  <div className="mt-1 text-xl font-bold text-black dark:text-white">
                     {paymentSummary?.transaction_count ?? 0}
                   </div>
                 </div>
-                <div className="rounded-lg border border-slate-200 p-3.5 dark:border-zinc-800">
-                  <div className="text-xs text-slate-500 dark:text-zinc-400">Average Payment</div>
-                  <div className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
+                <div className="rounded-lg border border-zinc-200 p-3.5 dark:border-zinc-800">
+                  <div className="text-xs text-zinc-500 dark:text-zinc-400">Average Payment</div>
+                  <div className="mt-1 text-xl font-bold text-black dark:text-white">
                     {formatCurrency(paymentSummary?.average_payment ?? 0, activeCurrency)}
                   </div>
                 </div>
@@ -808,9 +808,9 @@ export default function ReportsPage() {
               <PaymentMethodChart methods={paymentMethods} currency={activeCurrency} />
 
               <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-slate-200 text-sm dark:divide-zinc-800">
+                <table className="min-w-full divide-y divide-zinc-200 text-sm dark:divide-zinc-800">
                   <thead>
-                    <tr className="text-left text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+                    <tr className="text-left text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                       <th className="py-2.5 pr-4">Payment #</th>
                       <th className="py-2.5 pr-4">
                         <button
@@ -821,7 +821,7 @@ export default function ReportsPage() {
                               dir: s.field === "payment_date" && s.dir === "desc" ? "asc" : "desc",
                             }))
                           }
-                          className="hover:text-slate-900 dark:hover:text-white"
+                          className="hover:text-black dark:hover:text-white"
                         >
                           Date {paySort.field === "payment_date" ? (paySort.dir === "asc" ? "↑" : "↓") : ""}
                         </button>
@@ -838,7 +838,7 @@ export default function ReportsPage() {
                               dir: s.field === "amount" && s.dir === "desc" ? "asc" : "desc",
                             }))
                           }
-                          className="hover:text-slate-900 dark:hover:text-white"
+                          className="hover:text-black dark:hover:text-white"
                         >
                           Amount {paySort.field === "amount" ? (paySort.dir === "asc" ? "↑" : "↓") : ""}
                         </button>
@@ -846,31 +846,31 @@ export default function ReportsPage() {
                       <th className="py-2.5">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-zinc-800/70">
+                  <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
                     {pagedPayments.length === 0 ? (
                       <tr>
-                        <td colSpan={7} className="py-6 text-center text-sm text-slate-500 dark:text-zinc-400">
+                        <td colSpan={7} className="py-6 text-center text-sm text-zinc-500 dark:text-zinc-400">
                           No payments recorded in the selected period.
                         </td>
                       </tr>
                     ) : (
                       pagedPayments.map((p) => (
-                        <tr key={p.id} className="hover:bg-slate-50/70 dark:hover:bg-zinc-900/40">
-                          <td className="py-2.5 pr-4 font-medium text-slate-900 dark:text-white">
+                        <tr key={p.id} className="hover:bg-zinc-50/70 dark:hover:bg-zinc-900/40">
+                          <td className="py-2.5 pr-4 font-medium text-black dark:text-white">
                             {p.payment_number}
                           </td>
-                          <td className="py-2.5 pr-4 text-slate-600 dark:text-zinc-400">{p.payment_date}</td>
+                          <td className="py-2.5 pr-4 text-zinc-600 dark:text-zinc-400">{p.payment_date}</td>
                           <td className="py-2.5 pr-4">
                             <Link
                               href={`/invoices/${p.invoice_id}`}
-                              className="text-indigo-600 hover:underline dark:text-indigo-400"
+                              className="text-zinc-900 hover:underline dark:text-white"
                             >
                               {p.invoice_number}
                             </Link>
                           </td>
-                          <td className="py-2.5 pr-4 text-slate-700 dark:text-zinc-200">{p.customer_name}</td>
-                          <td className="py-2.5 pr-4 text-slate-600 dark:text-zinc-400">{p.payment_method}</td>
-                          <td className="py-2.5 pr-4 text-right font-semibold text-slate-900 dark:text-white">
+                          <td className="py-2.5 pr-4 text-zinc-700 dark:text-zinc-200">{p.customer_name}</td>
+                          <td className="py-2.5 pr-4 text-zinc-600 dark:text-zinc-400">{p.payment_method}</td>
+                          <td className="py-2.5 pr-4 text-right font-semibold text-black dark:text-white">
                             {formatCurrency(p.amount, p.currency)}
                           </td>
                           <td className="py-2.5">
@@ -901,13 +901,13 @@ export default function ReportsPage() {
             {/* ============================================================
                 SECTION 4: CUSTOMER PERFORMANCE ANALYTICS
                ============================================================ */}
-            <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-[#111113]">
+            <section className="space-y-4 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-[#080808]">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+                  <h2 className="text-base font-semibold text-black dark:text-white">
                     Customer Performance ({activeCurrency})
                   </h2>
-                  <p className="text-xs text-slate-500 dark:text-zinc-400">
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
                     Billing volume, collections, and open balances grouped by customer.
                   </p>
                 </div>
@@ -920,7 +920,7 @@ export default function ReportsPage() {
                         buildCustomerPerformanceCsv(customerRows)
                       )
                     }
-                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                    className="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
                   >
                     Export CSV
                   </button>
@@ -935,7 +935,7 @@ export default function ReportsPage() {
                         todayStr,
                       })
                     }
-                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                    className="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
                   >
                     Export PDF
                   </button>
@@ -943,32 +943,32 @@ export default function ReportsPage() {
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="rounded-lg border border-slate-200 p-3.5 dark:border-zinc-800">
-                  <div className="text-xs text-slate-500 dark:text-zinc-400">Customers with Invoices</div>
-                  <div className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
+                <div className="rounded-lg border border-zinc-200 p-3.5 dark:border-zinc-800">
+                  <div className="text-xs text-zinc-500 dark:text-zinc-400">Customers with Invoices</div>
+                  <div className="mt-1 text-xl font-bold text-black dark:text-white">
                     {report?.meta.customers_with_invoices ?? 0}
-                    <span className="ml-1.5 text-xs font-normal text-slate-500 dark:text-zinc-400">
+                    <span className="ml-1.5 text-xs font-normal text-zinc-500 dark:text-zinc-400">
                       of {report?.meta.total_customers ?? 0} total
                     </span>
                   </div>
                 </div>
-                <div className="rounded-lg border border-slate-200 p-3.5 dark:border-zinc-800">
-                  <div className="text-xs text-slate-500 dark:text-zinc-400">Top Customer (Invoiced)</div>
-                  <div className="mt-1 truncate text-base font-bold text-slate-900 dark:text-white">
+                <div className="rounded-lg border border-zinc-200 p-3.5 dark:border-zinc-800">
+                  <div className="text-xs text-zinc-500 dark:text-zinc-400">Top Customer (Invoiced)</div>
+                  <div className="mt-1 truncate text-base font-bold text-black dark:text-white">
                     {topCustomerByInvoiced ? topCustomerByInvoiced.customer_name : "—"}
                   </div>
-                  <div className="text-xs text-slate-500 dark:text-zinc-400">
+                  <div className="text-xs text-zinc-500 dark:text-zinc-400">
                     {topCustomerByInvoiced
                       ? formatCurrency(topCustomerByInvoiced.total_invoiced, activeCurrency)
                       : "No invoices in period"}
                   </div>
                 </div>
-                <div className="rounded-lg border border-slate-200 p-3.5 dark:border-zinc-800">
-                  <div className="text-xs text-slate-500 dark:text-zinc-400">Top Customer (Collected)</div>
+                <div className="rounded-lg border border-zinc-200 p-3.5 dark:border-zinc-800">
+                  <div className="text-xs text-zinc-500 dark:text-zinc-400">Top Customer (Collected)</div>
                   <div className="mt-1 truncate text-base font-bold text-emerald-600 dark:text-emerald-400">
                     {topCustomerByCollected ? topCustomerByCollected.customer_name : "—"}
                   </div>
-                  <div className="text-xs text-slate-500 dark:text-zinc-400">
+                  <div className="text-xs text-zinc-500 dark:text-zinc-400">
                     {topCustomerByCollected
                       ? formatCurrency(topCustomerByCollected.total_collected, activeCurrency)
                       : "No collections in period"}
@@ -977,9 +977,9 @@ export default function ReportsPage() {
               </div>
 
               <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-slate-200 text-sm dark:divide-zinc-800">
+                <table className="min-w-full divide-y divide-zinc-200 text-sm dark:divide-zinc-800">
                   <thead>
-                    <tr className="text-left text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+                    <tr className="text-left text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                       <th className="py-2.5 pr-4">Customer</th>
                       <th className="py-2.5 pr-4 text-right">
                         <button
@@ -990,7 +990,7 @@ export default function ReportsPage() {
                               dir: s.field === "invoice_count" && s.dir === "desc" ? "asc" : "desc",
                             }))
                           }
-                          className="hover:text-slate-900 dark:hover:text-white"
+                          className="hover:text-black dark:hover:text-white"
                         >
                           Invoices {custSort.field === "invoice_count" ? (custSort.dir === "asc" ? "↑" : "↓") : ""}
                         </button>
@@ -1004,7 +1004,7 @@ export default function ReportsPage() {
                               dir: s.field === "total_invoiced" && s.dir === "desc" ? "asc" : "desc",
                             }))
                           }
-                          className="hover:text-slate-900 dark:hover:text-white"
+                          className="hover:text-black dark:hover:text-white"
                         >
                           Total Invoiced{" "}
                           {custSort.field === "total_invoiced" ? (custSort.dir === "asc" ? "↑" : "↓") : ""}
@@ -1019,7 +1019,7 @@ export default function ReportsPage() {
                               dir: s.field === "total_collected" && s.dir === "desc" ? "asc" : "desc",
                             }))
                           }
-                          className="hover:text-slate-900 dark:hover:text-white"
+                          className="hover:text-black dark:hover:text-white"
                         >
                           Total Collected{" "}
                           {custSort.field === "total_collected" ? (custSort.dir === "asc" ? "↑" : "↓") : ""}
@@ -1034,7 +1034,7 @@ export default function ReportsPage() {
                               dir: s.field === "outstanding_balance" && s.dir === "desc" ? "asc" : "desc",
                             }))
                           }
-                          className="hover:text-slate-900 dark:hover:text-white"
+                          className="hover:text-black dark:hover:text-white"
                         >
                           Outstanding{" "}
                           {custSort.field === "outstanding_balance" ? (custSort.dir === "asc" ? "↑" : "↓") : ""}
@@ -1043,10 +1043,10 @@ export default function ReportsPage() {
                       <th className="py-2.5 text-right">Avg Invoice</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-zinc-800/70">
+                  <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
                     {pagedCustomers.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="py-6 text-center text-sm text-slate-500 dark:text-zinc-400">
+                        <td colSpan={6} className="py-6 text-center text-sm text-zinc-500 dark:text-zinc-400">
                           No customer billing activity for {activeCurrency} in the selected period.
                         </td>
                       </tr>
@@ -1054,15 +1054,15 @@ export default function ReportsPage() {
                       pagedCustomers.map((c) => (
                         <tr
                           key={`${c.customer_id}-${c.currency}`}
-                          className="hover:bg-slate-50/70 dark:hover:bg-zinc-900/40"
+                          className="hover:bg-zinc-50/70 dark:hover:bg-zinc-900/40"
                         >
-                          <td className="py-2.5 pr-4 font-medium text-slate-900 dark:text-white">
+                          <td className="py-2.5 pr-4 font-medium text-black dark:text-white">
                             {c.customer_name}
                           </td>
-                          <td className="py-2.5 pr-4 text-right text-slate-700 dark:text-zinc-300">
+                          <td className="py-2.5 pr-4 text-right text-zinc-700 dark:text-zinc-300">
                             {c.invoice_count}
                           </td>
-                          <td className="py-2.5 pr-4 text-right font-medium text-slate-900 dark:text-white">
+                          <td className="py-2.5 pr-4 text-right font-medium text-black dark:text-white">
                             {formatCurrency(c.total_invoiced, c.currency)}
                           </td>
                           <td className="py-2.5 pr-4 text-right text-emerald-600 dark:text-emerald-400">
@@ -1071,7 +1071,7 @@ export default function ReportsPage() {
                           <td className="py-2.5 pr-4 text-right text-amber-600 dark:text-amber-400">
                             {formatCurrency(c.outstanding_balance, c.currency)}
                           </td>
-                          <td className="py-2.5 text-right text-slate-600 dark:text-zinc-400">
+                          <td className="py-2.5 text-right text-zinc-600 dark:text-zinc-400">
                             {formatCurrency(c.average_invoice_value, c.currency)}
                           </td>
                         </tr>

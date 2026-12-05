@@ -21,7 +21,7 @@ export function RevenueComparisonChart({
 
   if (series.length === 0) {
     return (
-      <div className="flex h-56 items-center justify-center rounded-lg border border-dashed border-slate-200 text-sm text-slate-500 dark:border-zinc-800 dark:text-zinc-400">
+      <div className="flex h-56 items-center justify-center rounded-lg border border-dashed border-zinc-200 text-sm text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
         No invoiced or collected activity in the selected period.
       </div>
     );
@@ -42,9 +42,9 @@ export function RevenueComparisonChart({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-4 text-xs text-slate-600 dark:text-zinc-400">
+        <div className="flex items-center gap-4 text-xs text-zinc-600 dark:text-zinc-400">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-indigo-500" />
+            <span className="h-2.5 w-2.5 rounded-sm bg-black dark:bg-white" />
             Invoiced
           </span>
           <span className="inline-flex items-center gap-1.5">
@@ -53,7 +53,7 @@ export function RevenueComparisonChart({
           </span>
         </div>
         {hoveredIdx !== null && series[hoveredIdx] && (
-          <div className="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-800 dark:bg-zinc-800 dark:text-zinc-100">
+          <div className="rounded-md bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100">
             {series[hoveredIdx].period_key} · Invoiced:{" "}
             {formatCurrency(series[hoveredIdx].invoiced, currency)} · Collected:{" "}
             {formatCurrency(series[hoveredIdx].collected, currency)}
@@ -78,7 +78,7 @@ export function RevenueComparisonChart({
                 y1={y}
                 x2={svgWidth - 12}
                 y2={y}
-                className="stroke-slate-200 dark:stroke-zinc-800"
+                className="stroke-zinc-200 dark:stroke-zinc-800"
                 strokeWidth={1}
               />
             );
@@ -106,7 +106,7 @@ export function RevenueComparisonChart({
                     width={groupWidth - 4}
                     height={plotHeight}
                     rx={4}
-                    className="fill-slate-100/70 dark:fill-zinc-800/50"
+                    className="fill-zinc-100/80 dark:fill-zinc-800/50"
                   />
                 )}
                 <rect
@@ -115,7 +115,7 @@ export function RevenueComparisonChart({
                   width={barW}
                   height={Math.max(invH, pt.invoiced > 0 ? 2 : 0)}
                   rx={3}
-                  className="fill-indigo-500 transition-opacity hover:opacity-90"
+                  className="fill-black dark:fill-white transition-opacity hover:opacity-90"
                 />
                 <rect
                   x={xCenter + 2}
@@ -129,7 +129,7 @@ export function RevenueComparisonChart({
                   x={xCenter}
                   y={chartHeight - 8}
                   textAnchor="middle"
-                  className="fill-slate-500 text-[10px] dark:fill-zinc-400"
+                  className="fill-zinc-500 text-[10px] dark:fill-zinc-400"
                 >
                   {pt.period_key.length > 7 ? pt.period_key.slice(5) : pt.period_key}
                 </text>
@@ -160,7 +160,7 @@ export function AgingBucketsChart({ buckets, currency }: AgingBucketsChartProps)
 
   if (totalAmount <= 0) {
     return (
-      <div className="flex h-44 items-center justify-center rounded-lg border border-dashed border-slate-200 text-sm text-slate-500 dark:border-zinc-800 dark:text-zinc-400">
+      <div className="flex h-44 items-center justify-center rounded-lg border border-dashed border-zinc-200 text-sm text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
         No open receivables across any aging bucket.
       </div>
     );
@@ -173,20 +173,20 @@ export function AgingBucketsChart({ buckets, currency }: AgingBucketsChartProps)
         return (
           <div key={bucket.key} className="space-y-1">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-medium text-slate-700 dark:text-zinc-200">
+              <span className="font-medium text-zinc-700 dark:text-zinc-200">
                 {bucket.label}{" "}
-                <span className="font-normal text-slate-500 dark:text-zinc-400">
+                <span className="font-normal text-zinc-500 dark:text-zinc-400">
                   ({bucket.count} {bucket.count === 1 ? "invoice" : "invoices"})
                 </span>
               </span>
-              <span className="font-semibold text-slate-900 dark:text-zinc-100">
+              <span className="font-semibold text-black dark:text-zinc-100">
                 {formatCurrency(bucket.amount, currency)}{" "}
-                <span className="font-normal text-slate-500 dark:text-zinc-400">
+                <span className="font-normal text-zinc-500 dark:text-zinc-400">
                   ({pct.toFixed(1)}%)
                 </span>
               </span>
             </div>
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800">
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
               <div
                 className={`h-full rounded-full transition-all ${BUCKET_COLORS[bucket.key]}`}
                 style={{ width: `${Math.max(bucket.amount > 0 ? 2 : 0, Math.min(100, pct))}%` }}
@@ -205,7 +205,7 @@ type PaymentMethodChartProps = {
 };
 
 const METHOD_BAR_COLORS = [
-  "bg-indigo-500",
+  "bg-black dark:bg-white",
   "bg-emerald-500",
   "bg-sky-500",
   "bg-violet-500",
@@ -218,7 +218,7 @@ export function PaymentMethodChart({ methods, currency }: PaymentMethodChartProp
 
   if (methods.length === 0 || total <= 0) {
     return (
-      <div className="flex h-44 items-center justify-center rounded-lg border border-dashed border-slate-200 text-sm text-slate-500 dark:border-zinc-800 dark:text-zinc-400">
+      <div className="flex h-44 items-center justify-center rounded-lg border border-dashed border-zinc-200 text-sm text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
         No completed payments recorded in the selected period.
       </div>
     );
@@ -232,21 +232,21 @@ export function PaymentMethodChart({ methods, currency }: PaymentMethodChartProp
         return (
           <div key={item.payment_method} className="space-y-1">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-medium text-slate-700 dark:text-zinc-200">
+              <span className="font-medium text-zinc-700 dark:text-zinc-200">
                 {item.payment_method}{" "}
-                <span className="font-normal text-slate-500 dark:text-zinc-400">
+                <span className="font-normal text-zinc-500 dark:text-zinc-400">
                   ({item.transaction_count}{" "}
                   {item.transaction_count === 1 ? "payment" : "payments"})
                 </span>
               </span>
-              <span className="font-semibold text-slate-900 dark:text-zinc-100">
+              <span className="font-semibold text-black dark:text-zinc-100">
                 {formatCurrency(item.total_amount, currency)}{" "}
-                <span className="font-normal text-slate-500 dark:text-zinc-400">
+                <span className="font-normal text-zinc-500 dark:text-zinc-400">
                   ({pct.toFixed(1)}%)
                 </span>
               </span>
             </div>
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800">
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
               <div
                 className={`h-full rounded-full transition-all ${barColor}`}
                 style={{ width: `${Math.max(2, Math.min(100, pct))}%` }}

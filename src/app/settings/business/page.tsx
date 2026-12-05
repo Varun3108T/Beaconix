@@ -209,23 +209,23 @@ export default function BusinessSettingsPage() {
   };
 
   const inputClassName =
-    "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:opacity-60 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white dark:focus:ring-blue-900/40";
+    "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-black outline-none focus:border-black dark:focus:border-white focus:ring-2 focus:ring-black/10 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:focus:ring-white/15";
   const labelClassName =
-    "mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400";
+    "mb-1 block text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400";
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#09090b] dark:text-[#f4f4f5]">
+    <div className="min-h-screen bg-[#fafafa] text-black dark:bg-black dark:text-white">
       <AppHeader />
 
       <main className="mx-auto max-w-4xl px-4 py-10 sm:px-8">
         <div className="mb-8">
-          <p className="text-xs font-semibold uppercase tracking-widest text-blue-600">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500 dark:text-zinc-400">
             Account &amp; Billing Identity
           </p>
           <h1 className="mt-1 text-3xl font-bold tracking-tight">
             Business Profile &amp; Tax Settings
           </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
             Configure your company identity, logo, GSTIN, default currency, and
             payment instructions for newly issued quotations, invoices, and
             receipts.
@@ -233,13 +233,13 @@ export default function BusinessSettingsPage() {
         </div>
 
         {isLoading ? (
-          <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-8 dark:border-[#303036] dark:bg-[#18181b]">
-            <div className="h-6 w-48 animate-pulse rounded bg-slate-200 dark:bg-[#27272a]" />
+          <div className="space-y-4 rounded-xl border border-zinc-200 bg-white p-8 dark:border-neutral-800 dark:bg-[#0d0d0d]">
+            <div className="h-6 w-48 animate-pulse rounded bg-zinc-200 dark:bg-neutral-900" />
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="h-10 animate-pulse rounded bg-slate-100 dark:bg-[#27272a]" />
-              <div className="h-10 animate-pulse rounded bg-slate-100 dark:bg-[#27272a]" />
+              <div className="h-10 animate-pulse rounded bg-zinc-100 dark:bg-neutral-900" />
+              <div className="h-10 animate-pulse rounded bg-zinc-100 dark:bg-neutral-900" />
             </div>
-            <div className="h-24 animate-pulse rounded bg-slate-100 dark:bg-[#27272a]" />
+            <div className="h-24 animate-pulse rounded bg-zinc-100 dark:bg-neutral-900" />
           </div>
         ) : loadError ? (
           <div
@@ -269,18 +269,18 @@ export default function BusinessSettingsPage() {
             )}
 
             {/* Business Logo Card */}
-            <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-[#303036] dark:bg-[#18181b]">
-              <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+            <section className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d]">
+              <h2 className="text-lg font-semibold text-black dark:text-white">
                 Business Logo
               </h2>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
                 Displayed on quotation, invoice, and payment receipt PDFs.
                 Accepted formats: PNG, JPEG, or WebP (max 2 MB). Stored
                 privately for your account only.
               </p>
 
               <div className="mt-4 flex flex-wrap items-center gap-5">
-                <div className="flex h-20 w-40 items-center justify-center overflow-hidden rounded-lg border border-dashed border-slate-300 bg-slate-50 p-2 dark:border-[#52525b] dark:bg-[#111113]">
+                <div className="flex h-20 w-40 items-center justify-center overflow-hidden rounded-lg border border-dashed border-zinc-300 bg-zinc-50 p-2 dark:border-neutral-700 dark:bg-[#080808]">
                   {logoPreviewUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -289,7 +289,7 @@ export default function BusinessSettingsPage() {
                       className="max-h-full max-w-full object-contain"
                     />
                   ) : (
-                    <span className="text-xs text-slate-400 dark:text-slate-500">
+                    <span className="text-xs text-zinc-400 dark:text-zinc-500">
                       {logoPath ? "Logo unavailable" : "No logo uploaded"}
                     </span>
                   )}
@@ -308,7 +308,7 @@ export default function BusinessSettingsPage() {
                     type="button"
                     disabled={isUploadingLogo || isRemovingLogo}
                     onClick={() => fileInputRef.current?.click()}
-                    className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                    className="rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200 disabled:opacity-60"
                   >
                     {isUploadingLogo
                       ? "Uploading..."
@@ -334,8 +334,8 @@ export default function BusinessSettingsPage() {
             {/* Profile Form */}
             <form onSubmit={handleSaveProfile} className="space-y-6">
               {/* Business Identity */}
-              <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-[#303036] dark:bg-[#18181b]">
-                <h2 className="mb-4 text-lg font-semibold text-slate-900 dark:text-white">
+              <section className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d]">
+                <h2 className="mb-4 text-lg font-semibold text-black dark:text-white">
                   Business Details
                 </h2>
 
@@ -421,8 +421,8 @@ export default function BusinessSettingsPage() {
               </section>
 
               {/* Address */}
-              <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-[#303036] dark:bg-[#18181b]">
-                <h2 className="mb-4 text-lg font-semibold text-slate-900 dark:text-white">
+              <section className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d]">
+                <h2 className="mb-4 text-lg font-semibold text-black dark:text-white">
                   Business Address
                 </h2>
 
@@ -520,8 +520,8 @@ export default function BusinessSettingsPage() {
               </section>
 
               {/* Tax & Default Currency */}
-              <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-[#303036] dark:bg-[#18181b]">
-                <h2 className="mb-4 text-lg font-semibold text-slate-900 dark:text-white">
+              <section className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d]">
+                <h2 className="mb-4 text-lg font-semibold text-black dark:text-white">
                   Tax &amp; Currency Settings
                 </h2>
 
@@ -583,7 +583,7 @@ export default function BusinessSettingsPage() {
                   </div>
                 </div>
 
-                <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
                   Default currency applies to newly created quotations and
                   invoices. Existing documents always retain their original
                   currency and amounts.
@@ -591,8 +591,8 @@ export default function BusinessSettingsPage() {
               </section>
 
               {/* Payment Instructions & Default Terms */}
-              <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-[#303036] dark:bg-[#18181b]">
-                <h2 className="mb-4 text-lg font-semibold text-slate-900 dark:text-white">
+              <section className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d]">
+                <h2 className="mb-4 text-lg font-semibold text-black dark:text-white">
                   Payment Instructions &amp; Default Terms
                 </h2>
 
@@ -643,14 +643,14 @@ export default function BusinessSettingsPage() {
               </section>
 
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
                   Issued quotations and invoices freeze your business details at
                   the moment they are marked Sent.
                 </p>
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="rounded-lg bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 disabled:opacity-60"
+                  className="rounded-lg bg-black px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200 disabled:opacity-60"
                 >
                   {isSaving ? "Saving..." : "Save Business Profile"}
                 </button>
