@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import ThemeToggle from "@/components/ThemeToggle";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -61,29 +62,43 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#09090b] dark:text-[#f4f4f5]">
+    <div className="mono-grid-bg min-h-screen bg-[#fafafa] text-black dark:bg-black dark:text-white">
       {/* Header */}
-      <header className="border-b border-slate-200 bg-white px-8 py-5 dark:border-[#303036] dark:bg-[#111113]">
+      <header className="border-b border-zinc-200 bg-white/85 px-6 py-4 backdrop-blur-md sm:px-8 dark:border-neutral-800 dark:bg-black/85">
         <div className="mx-auto flex max-w-6xl items-center justify-between">
           <Link
             href="/"
-            className="text-2xl font-bold tracking-tight text-blue-700"
+            className="inline-flex items-center gap-2.5 text-lg font-semibold tracking-tight text-black dark:text-white"
           >
-            Beaconix
+            <span
+              aria-hidden="true"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-black text-xs font-bold tracking-tighter text-white dark:bg-white dark:text-black"
+            >
+              B
+            </span>
+            <span>Beaconix</span>
           </Link>
-          <span className="text-sm text-slate-500">Grow with clarity.</span>
+          <div className="flex items-center gap-3">
+            <span className="hidden text-xs font-medium tracking-wide text-zinc-500 sm:inline dark:text-zinc-400">
+              Grow with clarity.
+            </span>
+            <ThemeToggle />
+          </div>
         </div>
       </header>
 
       {/* Main Container */}
       <main className="mx-auto flex max-w-md flex-col justify-center px-4 py-16 sm:px-6">
-        <div className="saas-card rounded-xl border border-slate-200 bg-white p-8 shadow-sm dark:border-[#303036] dark:bg-[#18181b]">
-          <div className="mb-6 text-center">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+        <div className="saas-card rounded-2xl border border-zinc-200 bg-white p-8 shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d]">
+          <div className="mb-7 text-center">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-zinc-500 dark:text-zinc-400">
+              Workspace Access
+            </p>
+            <h1 className="mt-2 text-2xl font-semibold tracking-tight text-black dark:text-white">
               Log in to Beaconix
             </h1>
-            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-              Welcome back! Please enter your details.
+            <p className="mt-1.5 text-sm text-zinc-500 dark:text-zinc-400">
+              Welcome back. Enter your credentials to continue.
             </p>
           </div>
 
@@ -91,7 +106,7 @@ export default function LoginPage() {
           {errorMessage && (
             <div
               role="alert"
-              className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300"
+              className="mb-6 rounded-lg border border-red-500/30 bg-red-500/10 p-3.5 text-sm text-red-700 dark:text-red-400"
             >
               <p className="font-medium">{errorMessage}</p>
             </div>
@@ -101,7 +116,7 @@ export default function LoginPage() {
           {successMessage && (
             <div
               role="status"
-              className="mb-6 rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-700 dark:border-green-900 dark:bg-green-950 dark:text-green-300"
+              className="mb-6 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-sm text-emerald-700 dark:text-emerald-400"
             >
               <p className="font-medium">{successMessage}</p>
             </div>
@@ -112,7 +127,7 @@ export default function LoginPage() {
             <div>
               <label
                 htmlFor="email"
-                className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                className="block text-xs font-medium uppercase tracking-wider text-zinc-600 dark:text-zinc-400"
               >
                 Email Address
               </label>
@@ -126,18 +141,18 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 disabled={loading}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:opacity-60 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+                className="mt-1.5 w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-black outline-none transition placeholder:text-zinc-400 focus:border-black focus:ring-2 focus:ring-black/10 disabled:opacity-50 dark:border-neutral-800 dark:bg-neutral-950 dark:text-white dark:placeholder:text-zinc-600 dark:focus:border-white dark:focus:ring-white/15"
               />
             </div>
 
             <div>
               <label
                 htmlFor="password"
-                className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                className="block text-xs font-medium uppercase tracking-wider text-zinc-600 dark:text-zinc-400"
               >
                 Password
               </label>
-              <div className="relative mt-1">
+              <div className="relative mt-1.5">
                 <input
                   id="password"
                   name="password"
@@ -148,12 +163,12 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   disabled={loading}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 pr-10 text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:opacity-60 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+                  className="w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 pr-10 text-sm text-black outline-none transition placeholder:text-zinc-400 focus:border-black focus:ring-2 focus:ring-black/10 disabled:opacity-50 dark:border-neutral-800 dark:bg-neutral-950 dark:text-white dark:placeholder:text-zinc-600 dark:focus:border-white dark:focus:ring-white/15"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300"
+                  className="absolute inset-y-0 right-0 flex items-center pr-3 text-zinc-400 hover:text-black dark:text-zinc-500 dark:hover:text-white"
                   aria-label={showPassword ? "Hide password" : "Show password"}
                 >
                   {showPassword ? (
@@ -198,18 +213,18 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="mt-2 w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-2 w-full rounded-lg bg-black px-4 py-2.5 text-sm font-medium text-white transition hover:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-black focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white dark:text-black dark:hover:bg-zinc-200 dark:focus:ring-white dark:focus:ring-offset-black"
             >
               {loading ? "Signing in..." : "Log In"}
             </button>
           </form>
 
           {/* Signup Link */}
-          <div className="mt-6 text-center text-sm text-slate-600 dark:text-slate-400">
+          <div className="mt-6 text-center text-sm text-zinc-500 dark:text-zinc-400">
             Don&apos;t have an account?{" "}
             <Link
               href="/signup"
-              className="font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+              className="font-medium text-black underline underline-offset-4 hover:opacity-75 dark:text-white"
             >
               Sign up
             </Link>
