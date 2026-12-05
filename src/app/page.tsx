@@ -822,11 +822,11 @@ export default function Home() {
   const selectedDateJobs = jobsByDate[selectedCalendarDate] || [];
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#09090b] dark:text-[#f4f4f5]">
+    <div className="min-h-screen bg-[#fafafa] text-black dark:bg-black dark:text-white">
       <AppHeader userName={userName} />
 
       <main className="mx-auto max-w-6xl px-4 py-10 sm:px-8 sm:py-16">
-        <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-blue-600">
+        <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500 dark:text-zinc-400">
           Business management platform
         </p>
 
@@ -834,7 +834,7 @@ export default function Home() {
           Welcome to Beaconix{userName ? `, ${userName}` : ""}
         </h2>
 
-        <p className="mb-8 max-w-xl text-lg leading-8 text-slate-600 dark:text-slate-400">
+        <p className="mb-8 max-w-xl text-lg leading-8 text-zinc-600 dark:text-zinc-400">
           Manage your customers, jobs and business operations
           in one place. Grow your business with clarity.
         </p>
@@ -842,30 +842,30 @@ export default function Home() {
         {/* Real Dashboard Analytics — KPI Overview Bar */}
         <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
           {/* Card 1: Completion Rate */}
-          <div className="saas-card rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-[#303036] dark:bg-[#18181b]">
+          <div className="saas-card rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d]">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                 Completion Rate
               </p>
               <span className="text-base" aria-hidden="true">🎯</span>
             </div>
             {isLoadingAnalytics ? (
               <div className="mt-3 animate-pulse space-y-2">
-                <div className="h-7 w-16 rounded bg-slate-200 dark:bg-[#27272a]"></div>
-                <div className="h-2 w-full rounded bg-slate-200 dark:bg-[#27272a]"></div>
+                <div className="h-7 w-16 rounded bg-zinc-200 dark:bg-neutral-900"></div>
+                <div className="h-2 w-full rounded bg-zinc-200 dark:bg-neutral-900"></div>
               </div>
             ) : (
               <>
-                <p className="mt-2 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+                <p className="mt-2 text-3xl font-bold tracking-tight text-black dark:text-white">
                   {analytics.completionRate}%
                 </p>
-                <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800">
+                <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
                   <div
-                    className="h-full rounded-full bg-blue-600 transition-all duration-500 dark:bg-blue-500"
+                    className="h-full rounded-full bg-black transition-all duration-500 dark:bg-white"
                     style={{ width: `${analytics.completionRate}%` }}
                   />
                 </div>
-                <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
                   {analytics.completedJobs} of {analytics.totalJobs} jobs completed
                 </p>
               </>
@@ -877,19 +877,19 @@ export default function Home() {
             className={`saas-card rounded-xl border p-5 shadow-sm ${
               !isLoadingAnalytics && analytics.overdueJobs.length > 0
                 ? "border-red-300 bg-red-50/50 dark:border-red-900/60 dark:bg-red-950/20"
-                : "border-slate-200 bg-white dark:border-[#303036] dark:bg-[#18181b]"
+                : "border-zinc-200 bg-white dark:border-neutral-800 dark:bg-[#0d0d0d]"
             }`}
           >
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                 Overdue Jobs
               </p>
               <span className="text-base" aria-hidden="true">⚠️</span>
             </div>
             {isLoadingAnalytics ? (
               <div className="mt-3 animate-pulse space-y-2">
-                <div className="h-7 w-12 rounded bg-slate-200 dark:bg-[#27272a]"></div>
-                <div className="h-4 w-28 rounded bg-slate-200 dark:bg-[#27272a]"></div>
+                <div className="h-7 w-12 rounded bg-zinc-200 dark:bg-neutral-900"></div>
+                <div className="h-4 w-28 rounded bg-zinc-200 dark:bg-neutral-900"></div>
               </div>
             ) : (
               <>
@@ -897,7 +897,7 @@ export default function Home() {
                   className={`mt-2 text-3xl font-bold tracking-tight ${
                     analytics.overdueJobs.length > 0
                       ? "text-red-600 dark:text-red-400"
-                      : "text-slate-900 dark:text-white"
+                      : "text-black dark:text-white"
                   }`}
                 >
                   {analytics.overdueJobs.length}
@@ -906,7 +906,7 @@ export default function Home() {
                   className={`mt-3 text-xs ${
                     analytics.overdueJobs.length > 0
                       ? "font-medium text-red-600 dark:text-red-300"
-                      : "text-slate-500 dark:text-slate-400"
+                      : "text-zinc-500 dark:text-zinc-400"
                   }`}
                 >
                   {analytics.overdueJobs.length > 0
@@ -918,24 +918,24 @@ export default function Home() {
           </div>
 
           {/* Card 3: Upcoming Jobs (Next 7 Days) */}
-          <div className="saas-card rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-[#303036] dark:bg-[#18181b]">
+          <div className="saas-card rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d]">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                 Due Next 7 Days
               </p>
               <span className="text-base" aria-hidden="true">📅</span>
             </div>
             {isLoadingAnalytics ? (
               <div className="mt-3 animate-pulse space-y-2">
-                <div className="h-7 w-12 rounded bg-slate-200 dark:bg-[#27272a]"></div>
-                <div className="h-4 w-28 rounded bg-slate-200 dark:bg-[#27272a]"></div>
+                <div className="h-7 w-12 rounded bg-zinc-200 dark:bg-neutral-900"></div>
+                <div className="h-4 w-28 rounded bg-zinc-200 dark:bg-neutral-900"></div>
               </div>
             ) : (
               <>
-                <p className="mt-2 text-3xl font-bold tracking-tight text-blue-600 dark:text-blue-400">
+                <p className="mt-2 text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">
                   {analytics.upcomingJobs.length}
                 </p>
-                <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
                   Scheduled through {analytics.maxUpcomingStr}
                 </p>
               </>
@@ -943,24 +943,24 @@ export default function Home() {
           </div>
 
           {/* Card 4: Customers Overview */}
-          <div className="saas-card rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-[#303036] dark:bg-[#18181b]">
+          <div className="saas-card rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d]">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                 Active Customers
               </p>
               <span className="text-base" aria-hidden="true">👥</span>
             </div>
             {isLoadingAnalytics ? (
               <div className="mt-3 animate-pulse space-y-2">
-                <div className="h-7 w-12 rounded bg-slate-200 dark:bg-[#27272a]"></div>
-                <div className="h-4 w-28 rounded bg-slate-200 dark:bg-[#27272a]"></div>
+                <div className="h-7 w-12 rounded bg-zinc-200 dark:bg-neutral-900"></div>
+                <div className="h-4 w-28 rounded bg-zinc-200 dark:bg-neutral-900"></div>
               </div>
             ) : (
               <>
                 <p className="mt-2 text-3xl font-bold tracking-tight text-green-600 dark:text-green-400">
                   {analytics.activeCustomers}
                 </p>
-                <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
                   {analytics.totalCustomers} total ({analytics.inactiveCustomers} inactive)
                 </p>
               </>
@@ -972,7 +972,7 @@ export default function Home() {
         <div className="grid items-start gap-6 sm:grid-cols-2 lg:grid-cols-3">
 
           {/* Customers Card */}
-          <div className="saas-card rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-[#303036] dark:bg-[#18181b]">
+          <div className="saas-card rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d]">
             <h3 className="mb-4 text-lg font-semibold">
               {editingCustomerId !== null
                 ? "Edit Customer"
@@ -998,7 +998,7 @@ export default function Home() {
                 onChange={(event) =>
                   setCustomerName(event.target.value)
                 }
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:opacity-60 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+                className="w-full rounded-lg border border-zinc-300 px-3 py-2 outline-none focus:border-black dark:focus:border-white focus:ring-2 focus:ring-black/10 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
               />
 
               <input
@@ -1009,14 +1009,14 @@ export default function Home() {
                 onChange={(event) =>
                   setCustomerPhone(event.target.value)
                 }
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:opacity-60 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+                className="w-full rounded-lg border border-zinc-300 px-3 py-2 outline-none focus:border-black dark:focus:border-white focus:ring-2 focus:ring-black/10 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
               />
 
               <div className="flex flex-wrap gap-2">
                 <button
                   type="submit"
                   disabled={isSavingCustomer}
-                  className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+                  className="rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200 disabled:opacity-60"
                 >
                   {isSavingCustomer
                     ? editingCustomerId !== null
@@ -1037,7 +1037,7 @@ export default function Home() {
                       setCustomerPhone("");
                       setCustomerActionError(null);
                     }}
-                    className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-60 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white dark:hover:bg-[#3f3f46]"
+                    className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:hover:bg-neutral-800"
                   >
                     Cancel
                   </button>
@@ -1046,7 +1046,7 @@ export default function Home() {
             </form>
 
             {/* Customer List */}
-            <div className="mt-6 border-t border-slate-200 pt-4 dark:border-[#3f3f46]">
+            <div className="mt-6 border-t border-zinc-200 pt-4 dark:border-[#3f3f46]">
               <h4 className="mb-3 font-semibold">
                 Customers ({filteredCustomers.length})
               </h4>
@@ -1077,8 +1077,8 @@ export default function Home() {
                       }}
                       className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
                         active
-                          ? "bg-blue-600 text-white"
-                          : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-[#27272a] dark:text-slate-300 dark:hover:bg-[#3f3f46]"
+                          ? "bg-black dark:bg-white dark:text-black text-white"
+                          : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-neutral-900 dark:text-slate-300 dark:hover:bg-neutral-800"
                       }`}
                     >
                       {pill.label}
@@ -1097,7 +1097,7 @@ export default function Home() {
                   setSearchQuery(event.target.value);
                   setCustomerPage(1);
                 }}
-                className="mb-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+                className="mb-3 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-black dark:focus:border-white focus:ring-2 focus:ring-black/10 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
               />
 
               {(searchQuery || customerStatusFilter !== "All") && (
@@ -1108,7 +1108,7 @@ export default function Home() {
                     setCustomerStatusFilter("All");
                     setCustomerPage(1);
                   }}
-                  className="mb-3 text-sm text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+                  className="mb-3 text-sm text-zinc-900 hover:text-black dark:text-white dark:hover:text-zinc-300"
                 >
                   Reset filters
                 </button>
@@ -1116,7 +1116,7 @@ export default function Home() {
 
               {/* Loading, Error, Empty and Search Results */}
               {isLoadingCustomers ? (
-                <p className="text-sm text-slate-500 dark:text-slate-400">
+                <p className="text-sm text-zinc-500 dark:text-zinc-400">
                   Loading customers...
                 </p>
               ) : customerFetchError ? (
@@ -1131,11 +1131,11 @@ export default function Home() {
                   </button>
                 </div>
               ) : customers.length === 0 ? (
-                <p className="text-sm text-slate-500 dark:text-slate-400">
+                <p className="text-sm text-zinc-500 dark:text-zinc-400">
                   No customers added yet.
                 </p>
               ) : filteredCustomers.length === 0 ? (
-                <p className="text-sm text-slate-500 dark:text-slate-400">
+                <p className="text-sm text-zinc-500 dark:text-zinc-400">
                   No matching customers found.
                 </p>
               ) : (
@@ -1149,11 +1149,11 @@ export default function Home() {
                     return (
                       <div
                         key={customer.id}
-                        className="saas-card action-card rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-[#3f3f46] dark:bg-[#27272a]"
+                        className="saas-card action-card rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-[#3f3f46] dark:bg-neutral-900"
                       >
                         {/* Name and Status */}
                         <div className="flex items-center justify-between gap-2">
-                          <p className="font-semibold text-slate-900 dark:text-white">
+                          <p className="font-semibold text-black dark:text-white">
                             {customer.name}
                           </p>
 
@@ -1161,7 +1161,7 @@ export default function Home() {
                             className={`rounded-full px-3 py-1 text-xs font-semibold ${
                               customer.status === "Active"
                                 ? "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300"
-                                : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                                : "bg-zinc-100 text-zinc-600 dark:bg-slate-800 dark:text-slate-300"
                             }`}
                           >
                             {customer.status}
@@ -1169,7 +1169,7 @@ export default function Home() {
                         </div>
 
                         {/* Phone */}
-                        <p className="mt-1 text-sm text-slate-500 dark:text-slate-300">
+                        <p className="mt-1 text-sm text-zinc-500 dark:text-slate-300">
                           {customer.phone}
                         </p>
 
@@ -1184,7 +1184,7 @@ export default function Home() {
                               setCustomerPhone(customer.phone);
                               setCustomerActionError(null);
                             }}
-                            className="rounded-lg bg-slate-100 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200 disabled:opacity-60 dark:bg-[#3f3f46] dark:text-white dark:hover:bg-[#52525b]"
+                            className="rounded-lg bg-zinc-100 px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-200 disabled:opacity-60 dark:bg-[#3f3f46] dark:text-white dark:hover:bg-[#52525b]"
                           >
                             Edit
                           </button>
@@ -1193,7 +1193,7 @@ export default function Home() {
                             type="button"
                             disabled={isBusy}
                             onClick={() => handleStatusToggle(customer)}
-                            className="rounded-lg bg-blue-50 px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-100 disabled:opacity-60 dark:bg-blue-950 dark:text-blue-300 dark:hover:bg-blue-900"
+                            className="rounded-lg bg-zinc-100 px-3 py-2 text-sm font-medium text-black hover:bg-zinc-200 disabled:opacity-60 dark:bg-neutral-900 dark:text-zinc-100 dark:hover:bg-neutral-800"
                           >
                             {isUpdatingThis ? "Updating..." : "Change Status"}
                           </button>
@@ -1213,7 +1213,7 @@ export default function Home() {
                   </div>
 
                   {filteredCustomers.length > DASHBOARD_PAGE_SIZE && (
-                    <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-3 text-xs text-slate-600 dark:border-[#3f3f46] dark:text-slate-400">
+                    <div className="mt-4 flex items-center justify-between border-t border-zinc-200 pt-3 text-xs text-zinc-600 dark:border-[#3f3f46] dark:text-zinc-400">
                       <span>
                         {(safeCustomerPage - 1) * DASHBOARD_PAGE_SIZE + 1}–
                         {Math.min(
@@ -1227,7 +1227,7 @@ export default function Home() {
                           type="button"
                           disabled={safeCustomerPage <= 1}
                           onClick={() => setCustomerPage(safeCustomerPage - 1)}
-                          className="rounded-md border border-slate-300 px-2.5 py-1 font-medium hover:bg-slate-100 disabled:opacity-40 dark:border-[#52525b] dark:hover:bg-[#27272a]"
+                          className="rounded-md border border-zinc-300 px-2.5 py-1 font-medium hover:bg-zinc-100 disabled:opacity-40 dark:border-neutral-700 dark:hover:bg-neutral-900"
                         >
                           Prev
                         </button>
@@ -1238,7 +1238,7 @@ export default function Home() {
                           type="button"
                           disabled={safeCustomerPage >= totalCustomerPages}
                           onClick={() => setCustomerPage(safeCustomerPage + 1)}
-                          className="rounded-md border border-slate-300 px-2.5 py-1 font-medium hover:bg-slate-100 disabled:opacity-40 dark:border-[#52525b] dark:hover:bg-[#27272a]"
+                          className="rounded-md border border-zinc-300 px-2.5 py-1 font-medium hover:bg-zinc-100 disabled:opacity-40 dark:border-neutral-700 dark:hover:bg-neutral-900"
                         >
                           Next
                         </button>
@@ -1253,7 +1253,7 @@ export default function Home() {
           {/* Jobs Card */}
           <div
             id="job-form-card"
-            className="saas-card rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-[#303036] dark:bg-[#18181b]"
+            className="saas-card rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d]"
           >
             <h3 className="mb-4 text-lg font-semibold">
               {editingJobId !== null ? "Edit Job" : "Add Job"}
@@ -1270,7 +1270,7 @@ export default function Home() {
               )}
 
               <div>
-                <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                   Job Title *
                 </label>
                 <input
@@ -1279,14 +1279,14 @@ export default function Home() {
                   value={jobTitle}
                   disabled={isSavingJob}
                   onChange={(event) => setJobTitle(event.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:opacity-60 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+                  className="w-full rounded-lg border border-zinc-300 px-3 py-2 outline-none focus:border-black dark:focus:border-white focus:ring-2 focus:ring-black/10 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="job-customer"
-                  className="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+                  className="mb-1 block text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400"
                 >
                   Customer *
                 </label>
@@ -1301,7 +1301,7 @@ export default function Home() {
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                   Due Date *
                 </label>
                 <input
@@ -1309,14 +1309,14 @@ export default function Home() {
                   value={jobDueDate}
                   disabled={isSavingJob}
                   onChange={(event) => setJobDueDate(event.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:opacity-60 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white dark:[color-scheme:dark]"
+                  className="w-full rounded-lg border border-zinc-300 px-3 py-2 outline-none focus:border-black dark:focus:border-white focus:ring-2 focus:ring-black/10 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:[color-scheme:dark]"
                 />
               </div>
 
               {/* Scheduling Fields (Phase 6) */}
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 dark:border-[#3f3f46] dark:bg-[#202024]">
+              <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3.5 dark:border-[#3f3f46] dark:bg-[#121212]">
                 <div className="mb-2 flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+                  <span className="text-xs font-bold uppercase tracking-wider text-zinc-900 dark:text-white">
                     📅 Schedule Job (Optional)
                   </span>
                   {jobScheduledDate && (
@@ -1327,7 +1327,7 @@ export default function Home() {
                         setJobStartTime("");
                         setJobEndTime("");
                       }}
-                      className="text-xs text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+                      className="text-xs text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-slate-200"
                     >
                       Clear Schedule
                     </button>
@@ -1336,7 +1336,7 @@ export default function Home() {
 
                 <div className="space-y-3">
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+                    <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-slate-300">
                       Scheduled Date
                     </label>
                     <input
@@ -1344,13 +1344,13 @@ export default function Home() {
                       value={jobScheduledDate}
                       disabled={isSavingJob}
                       onChange={(event) => setJobScheduledDate(event.target.value)}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:opacity-60 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white dark:[color-scheme:dark]"
+                      className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm outline-none focus:border-black dark:focus:border-white focus:ring-2 focus:ring-black/10 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:[color-scheme:dark]"
                     />
                   </div>
 
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+                      <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-slate-300">
                         Start Time
                       </label>
                       <input
@@ -1358,12 +1358,12 @@ export default function Home() {
                         value={jobStartTime}
                         disabled={isSavingJob}
                         onChange={(event) => setJobStartTime(event.target.value)}
-                        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:opacity-60 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white dark:[color-scheme:dark]"
+                        className="w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-black dark:focus:border-white focus:ring-2 focus:ring-black/10 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:[color-scheme:dark]"
                       />
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+                      <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-slate-300">
                         End Time
                       </label>
                       <input
@@ -1371,7 +1371,7 @@ export default function Home() {
                         value={jobEndTime}
                         disabled={isSavingJob}
                         onChange={(event) => setJobEndTime(event.target.value)}
-                        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:opacity-60 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white dark:[color-scheme:dark]"
+                        className="w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-black dark:focus:border-white focus:ring-2 focus:ring-black/10 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:[color-scheme:dark]"
                       />
                     </div>
                   </div>
@@ -1379,7 +1379,7 @@ export default function Home() {
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                   Status
                 </label>
                 <select
@@ -1390,7 +1390,7 @@ export default function Home() {
                       event.target.value as JobStatus
                     )
                   }
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-700 outline-none focus:border-blue-500 disabled:opacity-60 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+                  className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-zinc-700 outline-none focus:border-black dark:focus:border-white disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
                 >
                   <option value="Pending">Pending</option>
                   <option value="In Progress">In Progress</option>
@@ -1402,7 +1402,7 @@ export default function Home() {
                 <button
                   type="submit"
                   disabled={isSavingJob}
-                  className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+                  className="rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200 disabled:opacity-60"
                 >
                   {isSavingJob
                     ? editingJobId !== null
@@ -1428,7 +1428,7 @@ export default function Home() {
                       setJobStatus("Pending");
                       setJobActionError(null);
                     }}
-                    className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-60 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white dark:hover:bg-[#3f3f46]"
+                    className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:hover:bg-neutral-800"
                   >
                     Cancel
                   </button>
@@ -1436,7 +1436,7 @@ export default function Home() {
               </div>
             </form>
 
-            <div className="mt-6 border-t border-slate-200 pt-4 dark:border-[#3f3f46]">
+            <div className="mt-6 border-t border-zinc-200 pt-4 dark:border-[#3f3f46]">
               <h4 className="mb-3 font-semibold">
                 Jobs ({filteredJobs.length})
               </h4>
@@ -1475,8 +1475,8 @@ export default function Home() {
                       }}
                       className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
                         active
-                          ? "bg-blue-600 text-white"
-                          : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-[#27272a] dark:text-slate-300 dark:hover:bg-[#3f3f46]"
+                          ? "bg-black dark:bg-white dark:text-black text-white"
+                          : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-neutral-900 dark:text-slate-300 dark:hover:bg-neutral-800"
                       }`}
                     >
                       {pill.label}
@@ -1495,7 +1495,7 @@ export default function Home() {
                   setJobSearchQuery(event.target.value);
                   setJobPage(1);
                 }}
-                className="mb-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+                className="mb-3 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-black dark:focus:border-white focus:ring-2 focus:ring-black/10 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
               />
 
               {(jobSearchQuery || jobStatusFilter !== "All") && (
@@ -1506,14 +1506,14 @@ export default function Home() {
                     setJobStatusFilter("All");
                     setJobPage(1);
                   }}
-                  className="mb-3 text-sm text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+                  className="mb-3 text-sm text-zinc-900 hover:text-black dark:text-white dark:hover:text-zinc-300"
                 >
                   Reset job filters
                 </button>
               )}
 
               {isLoadingJobs ? (
-                <p className="text-sm text-slate-500 dark:text-slate-400">
+                <p className="text-sm text-zinc-500 dark:text-zinc-400">
                   Loading jobs...
                 </p>
               ) : jobFetchError ? (
@@ -1528,11 +1528,11 @@ export default function Home() {
                   </button>
                 </div>
               ) : jobs.length === 0 ? (
-                <p className="text-sm text-slate-500 dark:text-slate-400">
+                <p className="text-sm text-zinc-500 dark:text-zinc-400">
                   No jobs added yet.
                 </p>
               ) : filteredJobs.length === 0 ? (
-                <p className="text-sm text-slate-500 dark:text-slate-400">
+                <p className="text-sm text-zinc-500 dark:text-zinc-400">
                   No matching jobs found.
                 </p>
               ) : (
@@ -1558,13 +1558,13 @@ export default function Home() {
                         key={job.id}
                         className={`saas-card action-card rounded-xl border p-4 shadow-sm ${
                           isOverdue
-                            ? "border-red-300 bg-white dark:border-red-900/60 dark:bg-[#27272a]"
-                            : "border-slate-200 bg-white dark:border-[#3f3f46] dark:bg-[#27272a]"
+                            ? "border-red-300 bg-white dark:border-red-900/60 dark:bg-neutral-900"
+                            : "border-zinc-200 bg-white dark:border-[#3f3f46] dark:bg-neutral-900"
                         }`}
                       >
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0 flex-1">
-                            <h5 className="truncate text-base font-semibold text-slate-900 dark:text-white">
+                            <h5 className="truncate text-base font-semibold text-black dark:text-white">
                               {job.title}
                             </h5>
                             {isOverdue && (
@@ -1580,7 +1580,7 @@ export default function Home() {
                               job.status === "Pending"
                                 ? "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300"
                                 : job.status === "In Progress"
-                                ? "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300"
+                                ? "bg-zinc-200 text-black dark:bg-neutral-800 dark:text-white"
                                 : "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300"
                             }`}
                           >
@@ -1588,14 +1588,14 @@ export default function Home() {
                           </span>
                         </div>
 
-                        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+                        <p className="mt-2 text-sm text-zinc-600 dark:text-slate-300">
                           Customer: {customerName}
                         </p>
 
-                        <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+                        <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400">
                           <span>Due: {job.dueDate}</span>
                           {isUpcoming && (
-                            <span className="rounded bg-blue-100 px-1.5 py-0.5 text-xs font-medium text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+                            <span className="rounded bg-zinc-200 px-1.5 py-0.5 text-xs font-medium text-black dark:bg-neutral-800 dark:text-white">
                               {job.dueDate === analytics.todayStr
                                 ? "Due Today"
                                 : "Due Soon"}
@@ -1605,7 +1605,7 @@ export default function Home() {
 
                         {/* Scheduled info badge if set */}
                         {job.scheduledDate && (
-                          <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-md bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
+                          <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-md bg-zinc-100 px-2 py-1 text-xs font-medium text-black dark:bg-neutral-900/50 dark:text-zinc-100">
                             <span>📅 Scheduled:</span>
                             <span>{job.scheduledDate}</span>
                             {job.startTime && (
@@ -1622,7 +1622,7 @@ export default function Home() {
                             type="button"
                             disabled={isBusy}
                             onClick={() => handleSelectJobForEdit(job)}
-                            className="rounded-lg bg-slate-100 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200 disabled:opacity-60 dark:bg-[#3f3f46] dark:text-white dark:hover:bg-[#52525b]"
+                            className="rounded-lg bg-zinc-100 px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-200 disabled:opacity-60 dark:bg-[#3f3f46] dark:text-white dark:hover:bg-[#52525b]"
                           >
                             Edit
                           </button>
@@ -1642,7 +1642,7 @@ export default function Home() {
                   </div>
 
                   {filteredJobs.length > DASHBOARD_PAGE_SIZE && (
-                    <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-3 text-xs text-slate-600 dark:border-[#3f3f46] dark:text-slate-400">
+                    <div className="mt-4 flex items-center justify-between border-t border-zinc-200 pt-3 text-xs text-zinc-600 dark:border-[#3f3f46] dark:text-zinc-400">
                       <span>
                         {(safeJobPage - 1) * DASHBOARD_PAGE_SIZE + 1}–
                         {Math.min(
@@ -1656,7 +1656,7 @@ export default function Home() {
                           type="button"
                           disabled={safeJobPage <= 1}
                           onClick={() => setJobPage(safeJobPage - 1)}
-                          className="rounded-md border border-slate-300 px-2.5 py-1 font-medium hover:bg-slate-100 disabled:opacity-40 dark:border-[#52525b] dark:hover:bg-[#27272a]"
+                          className="rounded-md border border-zinc-300 px-2.5 py-1 font-medium hover:bg-zinc-100 disabled:opacity-40 dark:border-neutral-700 dark:hover:bg-neutral-900"
                         >
                           Prev
                         </button>
@@ -1667,7 +1667,7 @@ export default function Home() {
                           type="button"
                           disabled={safeJobPage >= totalJobPages}
                           onClick={() => setJobPage(safeJobPage + 1)}
-                          className="rounded-md border border-slate-300 px-2.5 py-1 font-medium hover:bg-slate-100 disabled:opacity-40 dark:border-[#52525b] dark:hover:bg-[#27272a]"
+                          className="rounded-md border border-zinc-300 px-2.5 py-1 font-medium hover:bg-zinc-100 disabled:opacity-40 dark:border-neutral-700 dark:hover:bg-neutral-900"
                         >
                           Next
                         </button>
@@ -1680,22 +1680,22 @@ export default function Home() {
           </div>
 
           {/* Business Insights & Analytics Card */}
-          <div className="saas-card rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-[#303036] dark:bg-[#18181b]">
+          <div className="saas-card rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d]">
             <h3 className="mb-4 text-lg font-semibold">
               Business Insights
             </h3>
 
             {isLoadingAnalytics ? (
               <div className="space-y-4">
-                <p className="text-sm text-slate-500 dark:text-slate-400">
+                <p className="text-sm text-zinc-500 dark:text-zinc-400">
                   Calculating analytics...
                 </p>
                 <div className="animate-pulse space-y-3">
-                  <div className="h-4 w-28 rounded bg-slate-200 dark:bg-[#27272a]" />
-                  <div className="h-6 w-16 rounded bg-slate-200 dark:bg-[#27272a]" />
-                  <div className="h-2 w-full rounded bg-slate-200 dark:bg-[#27272a]" />
-                  <div className="h-4 w-32 rounded bg-slate-200 dark:bg-[#27272a]" />
-                  <div className="h-16 w-full rounded bg-slate-200 dark:bg-[#27272a]" />
+                  <div className="h-4 w-28 rounded bg-zinc-200 dark:bg-neutral-900" />
+                  <div className="h-6 w-16 rounded bg-zinc-200 dark:bg-neutral-900" />
+                  <div className="h-2 w-full rounded bg-zinc-200 dark:bg-neutral-900" />
+                  <div className="h-4 w-32 rounded bg-zinc-200 dark:bg-neutral-900" />
+                  <div className="h-16 w-full rounded bg-zinc-200 dark:bg-neutral-900" />
                 </div>
               </div>
             ) : customerFetchError || jobFetchError ? (
@@ -1718,20 +1718,20 @@ export default function Home() {
                 {/* 1. Job Completion Progress Indicator */}
                 <div>
                   <div className="flex items-center justify-between text-sm">
-                    <span className="font-medium text-slate-700 dark:text-slate-300">
+                    <span className="font-medium text-zinc-700 dark:text-slate-300">
                       Overall Completion
                     </span>
-                    <span className="font-bold text-slate-900 dark:text-white">
+                    <span className="font-bold text-black dark:text-white">
                       {analytics.completionRate}%
                     </span>
                   </div>
-                  <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800">
+                  <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
                     <div
-                      className="h-full rounded-full bg-blue-600 transition-all duration-500 dark:bg-blue-500"
+                      className="h-full rounded-full bg-black transition-all duration-500 dark:bg-white"
                       style={{ width: `${analytics.completionRate}%` }}
                     />
                   </div>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
                     {analytics.completedJobs} of {analytics.totalJobs} jobs completed
                   </p>
                 </div>
@@ -1788,15 +1788,15 @@ export default function Home() {
                 )}
 
                 {/* 3. Upcoming Jobs (Next 7 Calendar Days) */}
-                <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-[#303036] dark:bg-[#111113]">
+                <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-4 dark:border-neutral-800 dark:bg-[#080808]">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-1.5">
                       <span aria-hidden="true">📅</span>
-                      <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                      <h4 className="text-sm font-semibold text-zinc-900 dark:text-slate-200">
                         Due Next 7 Days ({analytics.upcomingJobs.length})
                       </h4>
                     </div>
-                    <span className="text-xs text-slate-500 dark:text-slate-400">
+                    <span className="text-xs text-zinc-500 dark:text-zinc-400">
                       Through {analytics.maxUpcomingStr}
                     </span>
                   </div>
@@ -1812,19 +1812,19 @@ export default function Home() {
                         return (
                           <li
                             key={job.id}
-                            className="flex items-start justify-between text-xs text-slate-700 dark:text-slate-300"
+                            className="flex items-start justify-between text-xs text-zinc-700 dark:text-slate-300"
                           >
                             <div className="min-w-0 pr-2">
-                              <p className="truncate font-semibold text-slate-900 dark:text-white">
+                              <p className="truncate font-semibold text-black dark:text-white">
                                 {job.title}
                               </p>
-                              <p className="text-slate-500 dark:text-slate-400">{custName}</p>
+                              <p className="text-zinc-500 dark:text-zinc-400">{custName}</p>
                             </div>
                             <span
                               className={`shrink-0 font-mono text-[11px] font-semibold ${
                                 isToday
-                                  ? "text-blue-600 dark:text-blue-400 font-bold"
-                                  : "text-slate-600 dark:text-slate-400"
+                                  ? "text-zinc-900 dark:text-white font-bold"
+                                  : "text-zinc-600 dark:text-zinc-400"
                               }`}
                             >
                               {isToday ? "Today" : job.dueDate}
@@ -1834,13 +1834,13 @@ export default function Home() {
                       })}
                     </ul>
                   ) : (
-                    <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                    <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
                       No jobs scheduled in the next 7 days.
                     </p>
                   )}
 
                   {analytics.upcomingJobs.length > 3 && (
-                    <p className="mt-2 text-xs font-medium text-slate-600 dark:text-slate-400">
+                    <p className="mt-2 text-xs font-medium text-zinc-600 dark:text-zinc-400">
                       +{analytics.upcomingJobs.length - 3} more upcoming
                     </p>
                   )}
@@ -1848,11 +1848,11 @@ export default function Home() {
 
                 {/* 4. Job Pipeline Breakdown */}
                 <div>
-                  <div className="flex items-center justify-between border-b border-slate-200 pb-2 dark:border-[#303036]">
-                    <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <div className="flex items-center justify-between border-b border-zinc-200 pb-2 dark:border-neutral-800">
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                       Job Pipeline
                     </h4>
-                    <span className="text-xs font-bold text-slate-900 dark:text-white">
+                    <span className="text-xs font-bold text-black dark:text-white">
                       {analytics.totalJobs} Total
                     </span>
                   </div>
@@ -1864,9 +1864,9 @@ export default function Home() {
                         {analytics.pendingJobs}
                       </p>
                     </div>
-                    <div className="rounded-lg bg-blue-50 p-2.5 dark:bg-blue-950/30">
-                      <p className="text-xs font-medium text-blue-700 dark:text-blue-300">In Progress</p>
-                      <p className="text-lg font-bold text-blue-600 dark:text-blue-400">
+                    <div className="rounded-lg bg-zinc-100 p-2.5 dark:bg-neutral-900/30">
+                      <p className="text-xs font-medium text-black dark:text-zinc-100">In Progress</p>
+                      <p className="text-lg font-bold text-zinc-900 dark:text-white">
                         {analytics.inProgressJobs}
                       </p>
                     </div>
@@ -1881,11 +1881,11 @@ export default function Home() {
 
                 {/* 5. Customer Base Breakdown */}
                 <div>
-                  <div className="flex items-center justify-between border-b border-slate-200 pb-2 dark:border-[#303036]">
-                    <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <div className="flex items-center justify-between border-b border-zinc-200 pb-2 dark:border-neutral-800">
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                       Customer Base
                     </h4>
-                    <span className="text-xs font-bold text-slate-900 dark:text-white">
+                    <span className="text-xs font-bold text-black dark:text-white">
                       {analytics.totalCustomers} Total
                     </span>
                   </div>
@@ -1897,9 +1897,9 @@ export default function Home() {
                         {analytics.activeCustomers}
                       </p>
                     </div>
-                    <div className="rounded-lg bg-slate-100 p-2.5 dark:bg-[#27272a]">
-                      <p className="text-xs font-medium text-slate-600 dark:text-slate-300">Inactive</p>
-                      <p className="text-lg font-bold text-slate-700 dark:text-slate-200">
+                    <div className="rounded-lg bg-zinc-100 p-2.5 dark:bg-neutral-900">
+                      <p className="text-xs font-medium text-zinc-600 dark:text-slate-300">Inactive</p>
+                      <p className="text-lg font-bold text-zinc-700 dark:text-slate-200">
                         {analytics.inactiveCustomers}
                       </p>
                     </div>
@@ -1914,10 +1914,10 @@ export default function Home() {
         <section className="mt-12">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h3 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+              <h3 className="text-2xl font-bold tracking-tight text-black dark:text-white">
                 Job Calendar & Daily Agenda
               </h3>
-              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
                 Interactive schedule for assigned and upcoming jobs. Click any day to view or schedule tasks.
               </p>
             </div>
@@ -1926,27 +1926,27 @@ export default function Home() {
               <button
                 type="button"
                 onClick={handleTodayClick}
-                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white dark:hover:bg-[#3f3f46]"
+                className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:hover:bg-neutral-800"
               >
                 Today
               </button>
-              <div className="flex items-center rounded-lg border border-slate-300 bg-white dark:border-[#52525b] dark:bg-[#27272a]">
+              <div className="flex items-center rounded-lg border border-zinc-300 bg-white dark:border-neutral-700 dark:bg-neutral-900">
                 <button
                   type="button"
                   onClick={handlePrevMonth}
                   aria-label="Previous month"
-                  className="px-3 py-1.5 text-sm font-bold text-slate-700 hover:bg-slate-100 dark:text-white dark:hover:bg-[#3f3f46]"
+                  className="px-3 py-1.5 text-sm font-bold text-zinc-700 hover:bg-zinc-100 dark:text-white dark:hover:bg-neutral-800"
                 >
                   ‹
                 </button>
-                <span className="min-w-[130px] px-2 text-center text-sm font-semibold text-slate-800 dark:text-white">
+                <span className="min-w-[130px] px-2 text-center text-sm font-semibold text-zinc-900 dark:text-white">
                   {MONTH_NAMES[calendarMonth]} {calendarYear}
                 </span>
                 <button
                   type="button"
                   onClick={handleNextMonth}
                   aria-label="Next month"
-                  className="px-3 py-1.5 text-sm font-bold text-slate-700 hover:bg-slate-100 dark:text-white dark:hover:bg-[#3f3f46]"
+                  className="px-3 py-1.5 text-sm font-bold text-zinc-700 hover:bg-zinc-100 dark:text-white dark:hover:bg-neutral-800"
                 >
                   ›
                 </button>
@@ -1956,9 +1956,9 @@ export default function Home() {
 
           <div className="grid gap-6 lg:grid-cols-12">
             {/* Interactive Month Calendar (7 cols on lg, 8 on xl) */}
-            <div className="saas-card rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-[#303036] dark:bg-[#18181b] lg:col-span-7 xl:col-span-8">
+            <div className="saas-card rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d] lg:col-span-7 xl:col-span-8">
               {/* Weekday column headers */}
-              <div className="mb-2 grid grid-cols-7 gap-1 text-center text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              <div className="mb-2 grid grid-cols-7 gap-1 text-center text-xs font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
                 {WEEKDAYS.map((day) => (
                   <div key={day} className="py-1">
                     {day}
@@ -2001,10 +2001,10 @@ export default function Home() {
                       }}
                       className={`group relative flex min-h-[90px] flex-col rounded-lg border p-1.5 transition-all cursor-pointer ${
                         isSelected
-                          ? "border-blue-500 ring-2 ring-blue-500/30 bg-blue-50/20 dark:bg-blue-950/20"
+                          ? "border-black dark:border-white ring-2 ring-black/15 dark:ring-white/20 bg-zinc-100/40 dark:bg-neutral-900/40"
                           : cell.isCurrentMonth
-                          ? "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60 dark:border-[#2f2f35] dark:bg-[#18181b] dark:hover:bg-[#202024]"
-                          : "border-slate-100 bg-slate-50/50 text-slate-400 dark:border-[#222226] dark:bg-[#121214] dark:text-slate-600"
+                          ? "border-zinc-200 bg-white hover:border-zinc-300 hover:bg-zinc-50/60 dark:border-[#2f2f35] dark:bg-[#0d0d0d] dark:hover:bg-[#202024]"
+                          : "border-slate-100 bg-zinc-50/50 text-zinc-400 dark:border-[#222226] dark:bg-[#121214] dark:text-zinc-600"
                       }`}
                     >
                       {/* Day number & indicators */}
@@ -2012,19 +2012,19 @@ export default function Home() {
                         <span
                           className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${
                             isToday
-                              ? "bg-blue-600 text-white font-bold"
+                              ? "bg-black dark:bg-white dark:text-black text-white font-bold"
                               : isSelected
-                              ? "font-bold text-blue-600 dark:text-blue-400"
+                              ? "font-bold text-zinc-900 dark:text-white"
                               : cell.isCurrentMonth
-                              ? "text-slate-700 dark:text-slate-200"
-                              : "text-slate-400 dark:text-slate-600"
+                              ? "text-zinc-700 dark:text-slate-200"
+                              : "text-zinc-400 dark:text-zinc-600"
                           }`}
                         >
                           {cell.dayNum}
                         </span>
 
                         {cellJobs.length > 0 && (
-                          <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                          <span className="text-[10px] font-bold text-zinc-500 dark:text-zinc-400">
                             {cellJobs.length} {cellJobs.length === 1 ? "job" : "jobs"}
                           </span>
                         )}
@@ -2044,7 +2044,7 @@ export default function Home() {
                               job.status === "Pending"
                                 ? "bg-red-100 text-red-800 dark:bg-red-950/90 dark:text-red-300"
                                 : job.status === "In Progress"
-                                ? "bg-blue-100 text-blue-800 dark:bg-blue-950/90 dark:text-blue-300"
+                                ? "bg-zinc-200 text-black dark:bg-neutral-800 dark:text-white"
                                 : "bg-green-100 text-green-800 dark:bg-green-950/90 dark:text-green-300"
                             }`}
                             title={`${job.title} (${job.status})${job.startTime ? ` @ ${formatTimeDisplay(job.startTime)}` : ""}`}
@@ -2055,7 +2055,7 @@ export default function Home() {
                         ))}
 
                         {cellJobs.length > 2 && (
-                          <p className="px-1 text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                          <p className="px-1 text-[10px] font-medium text-zinc-500 dark:text-zinc-400">
                             +{cellJobs.length - 2} more
                           </p>
                         )}
@@ -2066,13 +2066,13 @@ export default function Home() {
               </div>
 
               {/* Calendar footer legend */}
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3 text-xs text-slate-500 dark:border-[#2f2f35] dark:text-slate-400">
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3 text-xs text-zinc-500 dark:border-[#2f2f35] dark:text-zinc-400">
                 <div className="flex items-center gap-4">
                   <span className="flex items-center gap-1.5">
                     <span className="h-2 w-2 rounded-full bg-red-500" /> Pending
                   </span>
                   <span className="flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-blue-500" /> In Progress
+                    <span className="h-2 w-2 rounded-full bg-black dark:bg-white" /> In Progress
                   </span>
                   <span className="flex items-center gap-1.5">
                     <span className="h-2 w-2 rounded-full bg-green-500" /> Completed
@@ -2083,13 +2083,13 @@ export default function Home() {
             </div>
 
             {/* Daily Agenda Side Panel (5 cols on lg, 4 on xl) */}
-            <div className="saas-card flex flex-col rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-[#303036] dark:bg-[#18181b] lg:col-span-5 xl:col-span-4">
-              <div className="mb-4 flex items-center justify-between border-b border-slate-200 pb-3 dark:border-[#303036]">
+            <div className="saas-card flex flex-col rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d] lg:col-span-5 xl:col-span-4">
+              <div className="mb-4 flex items-center justify-between border-b border-zinc-200 pb-3 dark:border-neutral-800">
                 <div>
-                  <h4 className="text-base font-bold text-slate-900 dark:text-white">
+                  <h4 className="text-base font-bold text-black dark:text-white">
                     Daily Agenda
                   </h4>
-                  <p className="text-xs font-medium text-blue-600 dark:text-blue-400">
+                  <p className="text-xs font-medium text-zinc-900 dark:text-white">
                     {formatDisplayDate(selectedCalendarDate)}
                     {selectedCalendarDate === analytics.todayStr && " (Today)"}
                   </p>
@@ -2098,7 +2098,7 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={() => handleScheduleForDate(selectedCalendarDate)}
-                  className="rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-blue-700"
+                  className="rounded-lg bg-black px-2.5 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
                 >
                   + Add for Date
                 </button>
@@ -2108,12 +2108,12 @@ export default function Home() {
               <div className="flex-1 space-y-3 overflow-y-auto">
                 {isLoadingJobs ? (
                   <div className="space-y-3 py-4">
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400">
                       Loading schedule...
                     </p>
                     <div className="animate-pulse space-y-2.5">
-                      <div className="h-20 w-full rounded-lg bg-slate-200 dark:bg-[#27272a]" />
-                      <div className="h-20 w-full rounded-lg bg-slate-200 dark:bg-[#27272a]" />
+                      <div className="h-20 w-full rounded-lg bg-zinc-200 dark:bg-neutral-900" />
+                      <div className="h-20 w-full rounded-lg bg-zinc-200 dark:bg-neutral-900" />
                     </div>
                   </div>
                 ) : jobFetchError ? (
@@ -2130,16 +2130,16 @@ export default function Home() {
                 ) : selectedDateJobs.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-10 text-center">
                     <span className="text-3xl" aria-hidden="true">📅</span>
-                    <p className="mt-3 text-sm font-semibold text-slate-800 dark:text-slate-200">
+                    <p className="mt-3 text-sm font-semibold text-zinc-900 dark:text-slate-200">
                       No jobs scheduled
                     </p>
-                    <p className="mt-1 max-w-[200px] text-xs text-slate-500 dark:text-slate-400">
+                    <p className="mt-1 max-w-[200px] text-xs text-zinc-500 dark:text-zinc-400">
                       There are no jobs scheduled for this date.
                     </p>
                     <button
                       type="button"
                       onClick={() => handleScheduleForDate(selectedCalendarDate)}
-                      className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-blue-600 bg-white px-3 py-1.5 text-xs font-semibold text-blue-600 hover:bg-blue-50 dark:bg-[#27272a] dark:text-blue-400 dark:hover:bg-[#323236]"
+                      className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-black dark:border-white bg-white px-3 py-1.5 text-xs font-semibold text-zinc-900 hover:bg-zinc-100 dark:bg-neutral-900 dark:text-white dark:hover:bg-[#323236]"
                     >
                       <span>➕ Schedule a Job</span>
                     </button>
@@ -2154,10 +2154,10 @@ export default function Home() {
                     return (
                       <div
                         key={job.id}
-                        className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 transition-colors hover:border-slate-300 dark:border-[#303036] dark:bg-[#202024] dark:hover:border-[#3f3f46]"
+                        className="rounded-lg border border-zinc-200 bg-zinc-50/70 p-3.5 transition-colors hover:border-zinc-300 dark:border-neutral-800 dark:bg-[#121212] dark:hover:border-[#3f3f46]"
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <h5 className="font-semibold text-slate-900 dark:text-white">
+                          <h5 className="font-semibold text-black dark:text-white">
                             {job.title}
                           </h5>
 
@@ -2166,7 +2166,7 @@ export default function Home() {
                               job.status === "Pending"
                                 ? "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300"
                                 : job.status === "In Progress"
-                                ? "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300"
+                                ? "bg-zinc-200 text-black dark:bg-neutral-800 dark:text-white"
                                 : "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300"
                             }`}
                           >
@@ -2174,18 +2174,18 @@ export default function Home() {
                           </span>
                         </div>
 
-                        <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+                        <p className="mt-1 text-xs text-zinc-600 dark:text-slate-300">
                           Customer: <span className="font-medium">{custName}</span>
                         </p>
 
-                        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+                        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400">
                           {job.startTime ? (
-                            <span className="font-mono font-medium text-slate-700 dark:text-slate-300">
+                            <span className="font-mono font-medium text-zinc-700 dark:text-slate-300">
                               🕒 {formatTimeDisplay(job.startTime)}
                               {job.endTime ? ` – ${formatTimeDisplay(job.endTime)}` : ""}
                             </span>
                           ) : (
-                            <span className="text-slate-400 dark:text-slate-500">
+                            <span className="text-zinc-400 dark:text-zinc-500">
                               🕒 No specific time set
                             </span>
                           )}
@@ -2193,11 +2193,11 @@ export default function Home() {
                           <span>Due: {job.dueDate}</span>
                         </div>
 
-                        <div className="mt-3 flex items-center justify-end gap-2 border-t border-slate-200/60 pt-2 dark:border-[#303036]/60">
+                        <div className="mt-3 flex items-center justify-end gap-2 border-t border-zinc-200/60 pt-2 dark:border-neutral-800/60">
                           <button
                             type="button"
                             onClick={() => handleSelectJobForEdit(job)}
-                            className="rounded bg-slate-200 px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-300 dark:bg-[#303036] dark:text-slate-200 dark:hover:bg-[#3f3f46]"
+                            className="rounded bg-zinc-200 px-2 py-1 text-xs font-medium text-zinc-700 hover:bg-slate-300 dark:bg-[#303036] dark:text-slate-200 dark:hover:bg-neutral-800"
                           >
                             Edit Job
                           </button>
