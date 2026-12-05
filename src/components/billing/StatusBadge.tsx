@@ -8,31 +8,31 @@ type StatusBadgeProps = {
 
 const STATUS_STYLES: Record<QuotationStatus | InvoiceStatus, string> = {
   Draft:
-    "bg-slate-100 text-slate-700 dark:bg-zinc-800 dark:text-zinc-300",
+    "border-zinc-200 bg-zinc-100 text-zinc-700 dark:border-neutral-800 dark:bg-neutral-900 dark:text-zinc-300",
   Sent:
-    "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300",
+    "border-zinc-300 bg-white text-zinc-900 dark:border-neutral-700 dark:bg-neutral-950 dark:text-zinc-100",
   Accepted:
-    "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300",
+    "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-400",
   Rejected:
-    "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300",
+    "border-red-500/25 bg-red-500/10 text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400",
   Expired:
-    "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
+    "border-amber-500/25 bg-amber-500/10 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400",
   Converted:
-    "bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300",
+    "border-zinc-900 bg-zinc-900 text-white dark:border-white dark:bg-white dark:text-black",
   Paid:
-    "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300",
+    "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-400",
   "Partially Paid":
-    "bg-teal-100 text-teal-700 dark:bg-teal-950 dark:text-teal-300",
+    "border-amber-500/25 bg-amber-500/10 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400",
   Overdue:
-    "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300",
+    "border-red-500/25 bg-red-500/10 text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400",
   Cancelled:
-    "bg-zinc-200 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400",
+    "border-zinc-200 bg-zinc-100/70 text-zinc-500 line-through dark:border-neutral-800 dark:bg-neutral-900/70 dark:text-zinc-500",
 };
 
 export default function StatusBadge({ status }: StatusBadgeProps) {
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium tracking-wide ${
         STATUS_STYLES[status] ?? STATUS_STYLES.Draft
       }`}
     >

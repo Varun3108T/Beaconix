@@ -166,7 +166,7 @@ export default function CustomerCombobox({
             setHighlightedIndex(0);
           }}
           onKeyDown={handleKeyDown}
-          className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-16 pl-3 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:opacity-60 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+          className="w-full rounded-lg border border-zinc-300 bg-white py-2 pr-16 pl-3 text-sm text-black outline-none focus:border-black dark:focus:border-white focus:ring-2 focus:ring-black/10 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
         />
 
         <div className="absolute right-2 flex items-center gap-1">
@@ -179,7 +179,7 @@ export default function CustomerCombobox({
                 setQuery("");
                 inputRef.current?.focus();
               }}
-              className="rounded px-1.5 py-0.5 text-xs text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-[#3f3f46] dark:hover:text-white"
+              className="rounded px-1.5 py-0.5 text-xs text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-neutral-800 dark:hover:text-white"
             >
               ✕
             </button>
@@ -200,7 +200,7 @@ export default function CustomerCombobox({
                 inputRef.current?.focus();
               }
             }}
-            className="rounded px-1 text-xs text-slate-500 dark:text-slate-400"
+            className="rounded px-1 text-xs text-zinc-500 dark:text-zinc-400"
           >
             ▾
           </button>
@@ -208,8 +208,8 @@ export default function CustomerCombobox({
       </div>
 
       {isOpen && !disabled && (
-        <div className="absolute z-40 mt-1 w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg dark:border-[#3f3f46] dark:bg-[#18181b]">
-          <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-3 py-1.5 text-[11px] text-slate-500 dark:border-[#2f2f35] dark:bg-[#202024] dark:text-slate-400">
+        <div className="absolute z-40 mt-1 w-full overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-lg dark:border-[#3f3f46] dark:bg-[#0d0d0d]">
+          <div className="flex items-center justify-between border-b border-slate-100 bg-zinc-50/80 px-3 py-1.5 text-[11px] text-zinc-500 dark:border-[#2f2f35] dark:bg-[#121212] dark:text-zinc-400">
             <span>
               {filteredOptions.length}{" "}
               {filteredOptions.length === 1 ? "customer" : "customers"}
@@ -218,7 +218,7 @@ export default function CustomerCombobox({
               <button
                 type="button"
                 onClick={() => setIncludeInactive((prev) => !prev)}
-                className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+                className="font-medium text-zinc-900 hover:underline dark:text-white"
               >
                 {includeInactive
                   ? "Hide inactive"
@@ -233,7 +233,7 @@ export default function CustomerCombobox({
             className="max-h-60 overflow-y-auto py-1"
           >
             {filteredOptions.length === 0 ? (
-              <li className="px-3 py-3 text-center text-xs text-slate-500 dark:text-slate-400">
+              <li className="px-3 py-3 text-center text-xs text-zinc-500 dark:text-zinc-400">
                 No matching active customers found.
               </li>
             ) : (
@@ -252,20 +252,20 @@ export default function CustomerCombobox({
                     }}
                     className={`flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm ${
                       isHighlighted
-                        ? "bg-blue-50 text-blue-900 dark:bg-blue-950/60 dark:text-blue-200"
+                        ? "bg-zinc-100 text-black dark:bg-neutral-800 dark:text-white"
                         : isSelected
-                        ? "bg-slate-100 font-medium text-slate-900 dark:bg-[#27272a] dark:text-white"
-                        : "text-slate-800 dark:text-slate-200"
+                        ? "bg-zinc-100 font-medium text-black dark:bg-neutral-900 dark:text-white"
+                        : "text-zinc-900 dark:text-slate-200"
                     }`}
                   >
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium">{customer.name}</p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                      <p className="text-xs text-zinc-500 dark:text-zinc-400">
                         {customer.phone}
                       </p>
                     </div>
                     {customer.status === "Inactive" && (
-                      <span className="shrink-0 rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-700 dark:bg-zinc-700 dark:text-zinc-200">
+                      <span className="shrink-0 rounded-full bg-zinc-200 px-2 py-0.5 text-[10px] font-semibold text-zinc-700 dark:bg-zinc-700 dark:text-zinc-200">
                         Inactive
                       </span>
                     )}

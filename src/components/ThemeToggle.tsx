@@ -18,7 +18,7 @@ export default function ThemeToggle() {
       aria-label={label}
       title={label}
       aria-pressed={isHydrated ? isDarkMode : undefined}
-      className="group inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-slate-100 text-amber-600 shadow-xs transition-all duration-200 hover:scale-105 hover:border-slate-300 hover:bg-slate-200/80 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-[#3f3f46] dark:bg-[#27272a] dark:text-yellow-300 dark:hover:border-[#52525b] dark:hover:bg-[#3f3f46]"
+      className="group inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-900 transition-all duration-200 hover:border-zinc-400 hover:bg-zinc-100 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:border-neutral-800 dark:bg-neutral-950 dark:text-zinc-100 dark:hover:border-neutral-600 dark:hover:bg-neutral-900 dark:focus-visible:ring-white"
     >
       {!isHydrated ? (
         <span className="h-4 w-4" aria-hidden="true" />
