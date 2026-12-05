@@ -63,13 +63,13 @@ export default function ReceiptPreviewModal({
       aria-label={`Payment Receipt Preview for ${data.paymentNumber}`}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
     >
-      <div className="flex h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl dark:border-[#303036] dark:bg-[#18181b]">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5 dark:border-[#303036]">
+      <div className="flex h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-2xl dark:border-neutral-800 dark:bg-[#0d0d0d]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 px-5 py-3.5 dark:border-neutral-800">
           <div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">
+            <h3 className="text-base font-bold text-black dark:text-white">
               Payment Receipt — {data.paymentNumber}
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
               Invoice {data.invoiceNumber} • {data.customerName}
             </p>
           </div>
@@ -78,7 +78,7 @@ export default function ReceiptPreviewModal({
             <button
               type="button"
               onClick={handlePrint}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white dark:hover:bg-[#3f3f46]"
+              className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:hover:bg-neutral-800"
             >
               🖨️ Print
             </button>
@@ -93,14 +93,14 @@ export default function ReceiptPreviewModal({
               type="button"
               onClick={onClose}
               aria-label="Close receipt preview"
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white dark:hover:bg-[#3f3f46]"
+              className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:hover:bg-neutral-800"
             >
               Close
             </button>
           </div>
         </div>
 
-        <div className="flex-1 bg-slate-100 dark:bg-[#09090b]">
+        <div className="flex-1 bg-zinc-100 dark:bg-black">
           <iframe
             ref={iframeRef}
             src={blobUrl}

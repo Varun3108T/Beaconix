@@ -178,16 +178,16 @@ export default function RecordPaymentModal({
       aria-label="Record Payment"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
     >
-      <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-[#303036] dark:bg-[#18181b]">
-        <div className="mb-4 flex items-center justify-between border-b border-slate-200 pb-3 dark:border-[#303036]">
-          <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+      <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-xl border border-zinc-200 bg-white p-6 shadow-2xl dark:border-neutral-800 dark:bg-[#0d0d0d]">
+        <div className="mb-4 flex items-center justify-between border-b border-zinc-200 pb-3 dark:border-neutral-800">
+          <h3 className="text-lg font-bold text-black dark:text-white">
             {isReviewing ? "Review Payment" : "Record Payment"}
           </h3>
           <button
             type="button"
             disabled={isSubmitting}
             onClick={handleClose}
-            className="text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-white"
+            className="text-sm text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-white"
           >
             ✕
           </button>
@@ -203,8 +203,8 @@ export default function RecordPaymentModal({
         )}
 
         {invoices.length === 0 ? (
-          <div className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">
-            <p className="font-medium text-slate-800 dark:text-slate-200">
+          <div className="py-6 text-center text-sm text-zinc-500 dark:text-zinc-400">
+            <p className="font-medium text-zinc-900 dark:text-slate-200">
               No eligible issued invoices found.
             </p>
             <p className="mt-1 text-xs">
@@ -213,52 +213,52 @@ export default function RecordPaymentModal({
             <button
               type="button"
               onClick={onClose}
-              className="mt-4 rounded-lg border border-slate-300 px-4 py-2 text-xs font-medium dark:border-[#52525b]"
+              className="mt-4 rounded-lg border border-zinc-300 px-4 py-2 text-xs font-medium dark:border-neutral-700"
             >
               Close
             </button>
           </div>
         ) : isReviewing && selectedInvoice ? (
           <div className="space-y-4">
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
               Please verify the payment details before saving. A unique payment number (PAY-XXXXX) will be assigned automatically.
             </p>
 
-            <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm dark:border-[#303036] dark:bg-[#111113]">
+            <div className="space-y-2 rounded-xl border border-zinc-200 bg-zinc-50 p-4 text-sm dark:border-neutral-800 dark:bg-[#080808]">
               <div className="flex justify-between">
-                <span className="text-slate-500">Invoice</span>
+                <span className="text-zinc-500">Invoice</span>
                 <span className="font-mono font-semibold">{selectedInvoice.invoice_number}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Customer</span>
+                <span className="text-zinc-500">Customer</span>
                 <span className="font-medium">{selectedInvoice.customer_name}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Payment Date</span>
+                <span className="text-zinc-500">Payment Date</span>
                 <span>{paymentDate}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Payment Method</span>
+                <span className="text-zinc-500">Payment Method</span>
                 <span>{paymentMethod}</span>
               </div>
               {referenceNumber.trim() && (
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Reference #</span>
+                  <span className="text-zinc-500">Reference #</span>
                   <span className="font-mono text-xs">{referenceNumber.trim()}</span>
                 </div>
               )}
-              <div className="flex justify-between border-t border-slate-200 pt-2 text-base font-bold text-green-700 dark:border-[#303036] dark:text-green-400">
+              <div className="flex justify-between border-t border-zinc-200 pt-2 text-base font-bold text-green-700 dark:border-neutral-800 dark:text-green-400">
                 <span>Payment Amount</span>
                 <span>{formatCurrency(amount, selectedInvoice.currency)}</span>
               </div>
-              <div className="flex justify-between text-xs text-slate-500">
+              <div className="flex justify-between text-xs text-zinc-500">
                 <span>Remaining Balance After</span>
                 <span>{formatCurrency(remainingAfter, selectedInvoice.currency)}</span>
               </div>
             </div>
 
             {notes.trim() && (
-              <div className="rounded-lg border border-slate-200 p-3 text-xs text-slate-600 dark:border-[#303036] dark:text-slate-300">
+              <div className="rounded-lg border border-zinc-200 p-3 text-xs text-zinc-600 dark:border-neutral-800 dark:text-slate-300">
                 <span className="font-semibold">Notes:</span> {notes.trim()}
               </div>
             )}
@@ -268,7 +268,7 @@ export default function RecordPaymentModal({
                 type="button"
                 disabled={isSubmitting}
                 onClick={() => setIsReviewing(false)}
-                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-[#52525b] dark:text-white dark:hover:bg-[#27272a]"
+                className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:border-neutral-700 dark:text-white dark:hover:bg-neutral-900"
               >
                 Back to Edit
               </button>
@@ -288,7 +288,7 @@ export default function RecordPaymentModal({
               <div>
                 <label
                   htmlFor="payment-invoice-select"
-                  className="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+                  className="mb-1 block text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400"
                 >
                   Select Invoice *
                 </label>
@@ -300,7 +300,7 @@ export default function RecordPaymentModal({
                     setAmount("");
                     setErrorMessage(null);
                   }}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+                  className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-black dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
                 >
                   {invoices.map((inv) => (
                     <option key={inv.id} value={inv.id}>
@@ -313,22 +313,22 @@ export default function RecordPaymentModal({
             )}
 
             {selectedInvoice && (
-              <div className="grid grid-cols-3 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-center text-xs dark:border-[#303036] dark:bg-[#111113]">
+              <div className="grid grid-cols-3 gap-2 rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-center text-xs dark:border-neutral-800 dark:bg-[#080808]">
                 <div>
-                  <p className="text-slate-500">Invoice Total</p>
-                  <p className="mt-0.5 font-bold text-slate-900 dark:text-white">
+                  <p className="text-zinc-500">Invoice Total</p>
+                  <p className="mt-0.5 font-bold text-black dark:text-white">
                     {formatCurrency(selectedInvoice.total, selectedInvoice.currency)}
                   </p>
                 </div>
                 <div>
-                  <p className="text-slate-500">Already Paid</p>
+                  <p className="text-zinc-500">Already Paid</p>
                   <p className="mt-0.5 font-bold text-green-600 dark:text-green-400">
                     {formatCurrency(selectedInvoice.total_paid, selectedInvoice.currency)}
                   </p>
                 </div>
                 <div>
-                  <p className="text-slate-500">Balance Due</p>
-                  <p className="mt-0.5 font-bold text-blue-600 dark:text-blue-400">
+                  <p className="text-zinc-500">Balance Due</p>
+                  <p className="mt-0.5 font-bold text-zinc-900 dark:text-white">
                     {formatCurrency(
                       selectedInvoice.outstanding_balance,
                       selectedInvoice.currency
@@ -343,7 +343,7 @@ export default function RecordPaymentModal({
                 <div className="mb-1 flex items-center justify-between">
                   <label
                     htmlFor="payment-amount"
-                    className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+                    className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400"
                   >
                     Amount *
                   </label>
@@ -353,7 +353,7 @@ export default function RecordPaymentModal({
                       onClick={() =>
                         setAmount(selectedInvoice.outstanding_balance.toFixed(2))
                       }
-                      className="text-[11px] font-semibold text-blue-600 hover:underline dark:text-blue-400"
+                      className="text-[11px] font-semibold text-zinc-900 hover:underline dark:text-white"
                     >
                       Pay Full Balance
                     </button>
@@ -368,14 +368,14 @@ export default function RecordPaymentModal({
                   placeholder="0.00"
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+                  className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-black dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="payment-date"
-                  className="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+                  className="mb-1 block text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400"
                 >
                   Payment Date *
                 </label>
@@ -384,7 +384,7 @@ export default function RecordPaymentModal({
                   type="date"
                   value={paymentDate}
                   onChange={(e) => setPaymentDate(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white dark:[color-scheme:dark]"
+                  className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-black dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:[color-scheme:dark]"
                 />
               </div>
             </div>
@@ -393,7 +393,7 @@ export default function RecordPaymentModal({
               <div>
                 <label
                   htmlFor="payment-method"
-                  className="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+                  className="mb-1 block text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400"
                 >
                   Payment Method *
                 </label>
@@ -401,7 +401,7 @@ export default function RecordPaymentModal({
                   id="payment-method"
                   value={paymentMethod}
                   onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+                  className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-black dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
                 >
                   {PAYMENT_METHODS.map((method) => (
                     <option key={method} value={method}>
@@ -414,7 +414,7 @@ export default function RecordPaymentModal({
               <div>
                 <label
                   htmlFor="payment-reference"
-                  className="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+                  className="mb-1 block text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400"
                 >
                   Reference # (Optional)
                 </label>
@@ -424,7 +424,7 @@ export default function RecordPaymentModal({
                   placeholder="UTR, cheque #, tx ID..."
                   value={referenceNumber}
                   onChange={(e) => setReferenceNumber(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+                  className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-black dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
                 />
               </div>
             </div>
@@ -432,7 +432,7 @@ export default function RecordPaymentModal({
             <div>
               <label
                 htmlFor="payment-notes"
-                className="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+                className="mb-1 block text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400"
               >
                 Notes (Optional)
               </label>
@@ -442,7 +442,7 @@ export default function RecordPaymentModal({
                 placeholder="Optional payment memo..."
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+                className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-black dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
               />
             </div>
 
@@ -450,13 +450,13 @@ export default function RecordPaymentModal({
               <button
                 type="button"
                 onClick={handleClose}
-                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-[#52525b] dark:text-white dark:hover:bg-[#27272a]"
+                className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:border-neutral-700 dark:text-white dark:hover:bg-neutral-900"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+                className="rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
               >
                 Review Payment →
               </button>

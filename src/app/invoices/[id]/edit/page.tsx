@@ -47,21 +47,21 @@ export default function EditInvoicePage() {
   }, [invoiceId]);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#09090b] dark:text-[#f4f4f5]">
+    <div className="min-h-screen bg-[#fafafa] text-black dark:bg-black dark:text-white">
       <AppHeader />
 
       <main className="mx-auto max-w-5xl px-4 py-10 sm:px-8">
         <div className="mb-6">
           <Link
             href={`/invoices/${invoiceId}`}
-            className="text-sm font-medium text-blue-600 hover:underline dark:text-blue-400"
+            className="text-sm font-medium text-zinc-900 hover:underline dark:text-white"
           >
             ← Back to Invoice
           </Link>
         </div>
 
         {isLoading ? (
-          <div className="h-40 animate-pulse rounded-xl bg-slate-200 dark:bg-[#18181b]" />
+          <div className="h-40 animate-pulse rounded-xl bg-zinc-200 dark:bg-[#0d0d0d]" />
         ) : errorMessage || !invoice ? (
           <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
             {errorMessage || "Invoice not found."}

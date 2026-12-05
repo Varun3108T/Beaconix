@@ -423,8 +423,8 @@ export default function BillingDocumentForm({
       )}
 
       {/* Header Details Card */}
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-[#303036] dark:bg-[#18181b]">
-        <h2 className="mb-4 text-lg font-semibold text-slate-900 dark:text-white">
+      <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d]">
+        <h2 className="mb-4 text-lg font-semibold text-black dark:text-white">
           {isEdit
             ? `Edit Draft ${label} (${initialData?.documentNumber})`
             : `${label} Details`}
@@ -435,12 +435,12 @@ export default function BillingDocumentForm({
           <div className="sm:col-span-2">
             <label
               htmlFor="billing-customer"
-              className="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+              className="mb-1 block text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400"
             >
               Customer *
             </label>
             {isLoadingCustomers ? (
-              <div className="h-10 animate-pulse rounded-lg bg-slate-200 dark:bg-[#27272a]" />
+              <div className="h-10 animate-pulse rounded-lg bg-zinc-200 dark:bg-neutral-900" />
             ) : customerLoadError ? (
               <p className="text-sm text-red-600 dark:text-red-400">{customerLoadError}</p>
             ) : customers.length === 0 ? (
@@ -462,8 +462,8 @@ export default function BillingDocumentForm({
             )}
 
             {selectedCustomer && (
-              <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-                Snapshot: <strong className="text-slate-700 dark:text-slate-200">{selectedCustomer.name}</strong> • {selectedCustomer.phone}
+              <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+                Snapshot: <strong className="text-zinc-700 dark:text-slate-200">{selectedCustomer.name}</strong> • {selectedCustomer.phone}
               </p>
             )}
           </div>
@@ -472,7 +472,7 @@ export default function BillingDocumentForm({
           <div>
             <label
               htmlFor="billing-issue-date"
-              className="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+              className="mb-1 block text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400"
             >
               Issue Date *
             </label>
@@ -482,7 +482,7 @@ export default function BillingDocumentForm({
               value={issueDate}
               disabled={isSaving}
               onChange={(e) => setIssueDate(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:opacity-60 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white dark:[color-scheme:dark]"
+              className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-black dark:focus:border-white focus:ring-2 focus:ring-black/10 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:[color-scheme:dark]"
             />
           </div>
 
@@ -490,7 +490,7 @@ export default function BillingDocumentForm({
           <div>
             <label
               htmlFor="billing-secondary-date"
-              className="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+              className="mb-1 block text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400"
             >
               {secondaryDateLabel}
             </label>
@@ -500,7 +500,7 @@ export default function BillingDocumentForm({
               value={secondaryDate}
               disabled={isSaving}
               onChange={(e) => setSecondaryDate(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:opacity-60 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white dark:[color-scheme:dark]"
+              className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-black dark:focus:border-white focus:ring-2 focus:ring-black/10 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:[color-scheme:dark]"
             />
           </div>
 
@@ -508,7 +508,7 @@ export default function BillingDocumentForm({
           <div>
             <label
               htmlFor="billing-currency"
-              className="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+              className="mb-1 block text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400"
             >
               Currency
             </label>
@@ -520,7 +520,7 @@ export default function BillingDocumentForm({
                 currencyTouchedRef.current = true;
                 setCurrency(e.target.value);
               }}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:opacity-60 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+              className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-black dark:focus:border-white disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
             >
               {SUPPORTED_CURRENCIES.map((code) => (
                 <option key={code} value={code}>
@@ -533,13 +533,13 @@ export default function BillingDocumentForm({
       </div>
 
       {/* Line Items Card */}
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-[#303036] dark:bg-[#18181b]">
+      <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d]">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+            <h2 className="text-lg font-semibold text-black dark:text-white">
               Line Items
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
               All amounts are calculated using exact decimal arithmetic and recalculated authoritatively on save.
             </p>
           </div>
@@ -547,7 +547,7 @@ export default function BillingDocumentForm({
             type="button"
             disabled={isSaving}
             onClick={addItem}
-            className="rounded-lg bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-60 dark:bg-blue-950 dark:text-blue-300 dark:hover:bg-blue-900"
+            className="rounded-lg bg-zinc-100 px-3 py-2 text-sm font-semibold text-black hover:bg-zinc-200 disabled:opacity-60 dark:bg-neutral-900 dark:text-zinc-100 dark:hover:bg-neutral-800"
           >
             + Add Line Item
           </button>
@@ -565,10 +565,10 @@ export default function BillingDocumentForm({
             return (
               <div
                 key={item.tempId}
-                className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-[#303036] dark:bg-[#202024]"
+                className="rounded-xl border border-zinc-200 bg-zinc-50/60 p-4 dark:border-neutral-800 dark:bg-[#121212]"
               >
                 <div className="mb-3 flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <span className="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                     Item #{index + 1}
                   </span>
                   {items.length > 1 && (
@@ -585,7 +585,7 @@ export default function BillingDocumentForm({
 
                 <div className="grid gap-3 sm:grid-cols-12">
                   <div className="sm:col-span-4">
-                    <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+                    <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-slate-300">
                       Description *
                     </label>
                     <input
@@ -594,12 +594,12 @@ export default function BillingDocumentForm({
                       value={item.description}
                       disabled={isSaving}
                       onChange={(e) => updateItem(item.tempId, "description", e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm outline-none focus:border-blue-500 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+                      className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm outline-none focus:border-black dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
                     />
                   </div>
 
                   <div className="sm:col-span-2">
-                    <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+                    <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-slate-300">
                       Qty *
                     </label>
                     <input
@@ -609,12 +609,12 @@ export default function BillingDocumentForm({
                       value={item.quantity}
                       disabled={isSaving}
                       onChange={(e) => updateItem(item.tempId, "quantity", e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-blue-500 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+                      className="w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-black dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
                     />
                   </div>
 
                   <div className="sm:col-span-2">
-                    <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+                    <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-slate-300">
                       Unit Price *
                     </label>
                     <input
@@ -624,12 +624,12 @@ export default function BillingDocumentForm({
                       value={item.unit_price}
                       disabled={isSaving}
                       onChange={(e) => updateItem(item.tempId, "unit_price", e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-blue-500 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+                      className="w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-black dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
                     />
                   </div>
 
                   <div className="sm:col-span-2">
-                    <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+                    <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-slate-300">
                       Disc %
                     </label>
                     <input
@@ -640,12 +640,12 @@ export default function BillingDocumentForm({
                       value={item.discount_percent}
                       disabled={isSaving}
                       onChange={(e) => updateItem(item.tempId, "discount_percent", e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-blue-500 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+                      className="w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-black dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
                     />
                   </div>
 
                   <div className="sm:col-span-2">
-                    <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+                    <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-slate-300">
                       Tax %
                     </label>
                     <input
@@ -656,17 +656,17 @@ export default function BillingDocumentForm({
                       value={item.tax_percent}
                       disabled={isSaving}
                       onChange={(e) => updateItem(item.tempId, "tax_percent", e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-blue-500 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+                      className="w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-black dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
                     />
                   </div>
                 </div>
 
                 {/* Live Line Breakdown */}
-                <div className="mt-3 flex flex-wrap items-center justify-end gap-x-5 gap-y-1 border-t border-slate-200/80 pt-2.5 text-xs text-slate-600 dark:border-[#303036] dark:text-slate-400">
+                <div className="mt-3 flex flex-wrap items-center justify-end gap-x-5 gap-y-1 border-t border-zinc-200/80 pt-2.5 text-xs text-zinc-600 dark:border-neutral-800 dark:text-zinc-400">
                   <span>Subtotal: {formatCurrency(calc.lineSubtotal.toNumber(), currency)}</span>
                   <span>Discount: -{formatCurrency(calc.lineDiscount.toNumber(), currency)}</span>
                   <span>Tax: +{formatCurrency(calc.lineTax.toNumber(), currency)}</span>
-                  <span className="font-bold text-slate-900 dark:text-white">
+                  <span className="font-bold text-black dark:text-white">
                     Line Total: {formatCurrency(calc.lineTotal.toNumber(), currency)}
                   </span>
                 </div>
@@ -677,20 +677,20 @@ export default function BillingDocumentForm({
 
         {/* Summary Totals */}
         <div className="mt-6 flex justify-end">
-          <div className="w-full max-w-sm space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm dark:border-[#303036] dark:bg-[#111113]">
-            <div className="flex justify-between text-slate-600 dark:text-slate-300">
+          <div className="w-full max-w-sm space-y-2 rounded-xl border border-zinc-200 bg-zinc-50 p-4 text-sm dark:border-neutral-800 dark:bg-[#080808]">
+            <div className="flex justify-between text-zinc-600 dark:text-slate-300">
               <span>Subtotal</span>
               <span>{formatCurrency(totals.subtotal, currency)}</span>
             </div>
-            <div className="flex justify-between text-slate-600 dark:text-slate-300">
+            <div className="flex justify-between text-zinc-600 dark:text-slate-300">
               <span>Discount</span>
               <span>- {formatCurrency(totals.discount_amount, currency)}</span>
             </div>
-            <div className="flex justify-between text-slate-600 dark:text-slate-300">
+            <div className="flex justify-between text-zinc-600 dark:text-slate-300">
               <span>Tax</span>
               <span>+ {formatCurrency(totals.tax_amount, currency)}</span>
             </div>
-            <div className="flex justify-between border-t border-slate-200 pt-2 text-base font-bold text-blue-700 dark:border-[#303036] dark:text-blue-400">
+            <div className="flex justify-between border-t border-zinc-200 pt-2 text-base font-bold text-black dark:border-neutral-800 dark:text-white">
               <span>Grand Total</span>
               <span>{formatCurrency(totals.total, currency)}</span>
             </div>
@@ -699,12 +699,12 @@ export default function BillingDocumentForm({
       </div>
 
       {/* Notes & Terms Card */}
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-[#303036] dark:bg-[#18181b]">
+      <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d]">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label
               htmlFor="billing-notes"
-              className="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+              className="mb-1 block text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400"
             >
               Notes
             </label>
@@ -715,13 +715,13 @@ export default function BillingDocumentForm({
               value={notes}
               disabled={isSaving}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:opacity-60 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+              className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-black dark:focus:border-white disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
             />
           </div>
           <div>
             <label
               htmlFor="billing-terms"
-              className="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+              className="mb-1 block text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400"
             >
               Terms & Conditions
             </label>
@@ -735,7 +735,7 @@ export default function BillingDocumentForm({
                 termsTouchedRef.current = true;
                 setTerms(e.target.value);
               }}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:opacity-60 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+              className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-black dark:focus:border-white disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
             />
           </div>
         </div>
@@ -745,14 +745,14 @@ export default function BillingDocumentForm({
       <div className="flex flex-wrap items-center justify-end gap-3">
         <Link
           href={documentId ? `${listPath}/${documentId}` : listPath}
-          className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white dark:hover:bg-[#3f3f46]"
+          className="rounded-lg border border-zinc-300 bg-white px-4 py-2.5 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:hover:bg-neutral-800"
         >
           Cancel
         </Link>
         <button
           type="submit"
           disabled={isSaving || customers.length === 0}
-          className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+          className="rounded-lg bg-black px-5 py-2.5 text-sm font-semibold text-white hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200 disabled:opacity-60"
         >
           {isSaving
             ? "Saving..."

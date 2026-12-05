@@ -274,17 +274,17 @@ export default function PaymentsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#09090b] dark:text-[#f4f4f5]">
+    <div className="min-h-screen bg-[#fafafa] text-black dark:bg-black dark:text-white">
       <AppHeader />
 
       <main className="mx-auto max-w-6xl px-4 py-10 sm:px-8">
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-blue-600">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500 dark:text-zinc-400">
               Receivables & Collections
             </p>
             <h1 className="mt-1 text-3xl font-bold tracking-tight">Payments</h1>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
               Record manual invoice payments, track balances, reverse mistakes with audit trails, and generate receipts.
             </p>
           </div>
@@ -305,7 +305,7 @@ export default function PaymentsPage() {
             aria-label="Select KPI currency"
             className="mb-3 flex flex-wrap items-center gap-2"
           >
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
               Currency:
             </span>
             {metricsByCurrency.map((m) => (
@@ -316,25 +316,25 @@ export default function PaymentsPage() {
                 onClick={() => setSelectedCurrency(m.currency)}
                 className={`rounded-full px-3 py-1 text-xs font-semibold ${
                   m.currency === activeCurrency
-                    ? "bg-blue-600 text-white"
-                    : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+                    ? "bg-black dark:bg-white dark:text-black text-white"
+                    : "border border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
                 }`}
               >
                 {m.currency}
               </button>
             ))}
-            <span className="text-xs text-slate-500 dark:text-slate-400">
+            <span className="text-xs text-zinc-500 dark:text-zinc-400">
               Totals are never combined across currencies.
             </span>
           </div>
         )}
         <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <div className="saas-card rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-[#303036] dark:bg-[#18181b]">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <div className="saas-card rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d]">
+            <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
               Total Received
             </p>
             {isLoading ? (
-              <div className="mt-3 h-7 w-28 animate-pulse rounded bg-slate-200 dark:bg-[#27272a]" />
+              <div className="mt-3 h-7 w-28 animate-pulse rounded bg-zinc-200 dark:bg-neutral-900" />
             ) : (
               <p className="mt-2 text-2xl font-bold text-green-600 dark:text-green-400">
                 {formatCurrency(metrics.totalReceived, metrics.currency)}
@@ -342,45 +342,45 @@ export default function PaymentsPage() {
             )}
           </div>
 
-          <div className="saas-card rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-[#303036] dark:bg-[#18181b]">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <div className="saas-card rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d]">
+            <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
               Total Outstanding
             </p>
             {isLoading ? (
-              <div className="mt-3 h-7 w-28 animate-pulse rounded bg-slate-200 dark:bg-[#27272a]" />
+              <div className="mt-3 h-7 w-28 animate-pulse rounded bg-zinc-200 dark:bg-neutral-900" />
             ) : (
-              <p className="mt-2 text-2xl font-bold text-blue-600 dark:text-blue-400">
+              <p className="mt-2 text-2xl font-bold text-zinc-900 dark:text-white">
                 {formatCurrency(metrics.totalOutstanding, metrics.currency)}
               </p>
             )}
           </div>
 
-          <div className="saas-card rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-[#303036] dark:bg-[#18181b]">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <div className="saas-card rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d]">
+            <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
               Fully Paid Invoices
             </p>
             {isLoading ? (
-              <div className="mt-3 h-7 w-14 animate-pulse rounded bg-slate-200 dark:bg-[#27272a]" />
+              <div className="mt-3 h-7 w-14 animate-pulse rounded bg-zinc-200 dark:bg-neutral-900" />
             ) : (
-              <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
+              <p className="mt-2 text-2xl font-bold text-black dark:text-white">
                 {metrics.paidInvoicesCount}
               </p>
             )}
           </div>
 
-          <div className="saas-card rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-[#303036] dark:bg-[#18181b]">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <div className="saas-card rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d]">
+            <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
               Partially Paid Invoices
             </p>
             {isLoading ? (
-              <div className="mt-3 h-7 w-14 animate-pulse rounded bg-slate-200 dark:bg-[#27272a]" />
+              <div className="mt-3 h-7 w-14 animate-pulse rounded bg-zinc-200 dark:bg-neutral-900" />
             ) : (
               <>
                 <p className="mt-2 text-2xl font-bold text-teal-600 dark:text-teal-400">
                   {metrics.partiallyPaidInvoicesCount}
                 </p>
                 {metrics.overduePartiallyPaidCount > 0 && (
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
                     Includes {metrics.overduePartiallyPaidCount} past due (Overdue)
                   </p>
                 )}
@@ -390,7 +390,7 @@ export default function PaymentsPage() {
         </div>
 
         {/* Filters */}
-        <div className="mb-6 rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-[#303036] dark:bg-[#18181b]">
+        <div className="mb-6 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d]">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
             <input
               type="text"
@@ -400,7 +400,7 @@ export default function PaymentsPage() {
                 setSearchQuery(e.target.value);
                 setCurrentPage(1);
               }}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+              className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-black dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
             />
 
             <select
@@ -410,7 +410,7 @@ export default function PaymentsPage() {
                 setMethodFilter(e.target.value as "All" | PaymentMethod);
                 setCurrentPage(1);
               }}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+              className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-black dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
             >
               <option value="All">All Methods</option>
               {PAYMENT_METHODS.map((m) => (
@@ -427,7 +427,7 @@ export default function PaymentsPage() {
                 setStatusFilter(e.target.value as "All" | PaymentStatus);
                 setCurrentPage(1);
               }}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+              className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-black dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
             >
               <option value="All">All Statuses</option>
               <option value="Completed">Completed</option>
@@ -442,7 +442,7 @@ export default function PaymentsPage() {
                 setDateFrom(e.target.value);
                 setCurrentPage(1);
               }}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white dark:[color-scheme:dark]"
+              className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-black dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:[color-scheme:dark]"
             />
 
             <input
@@ -453,7 +453,7 @@ export default function PaymentsPage() {
                 setDateTo(e.target.value);
                 setCurrentPage(1);
               }}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white dark:[color-scheme:dark]"
+              className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-black dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:[color-scheme:dark]"
             />
 
             <select
@@ -468,7 +468,7 @@ export default function PaymentsPage() {
                     | "amount_asc"
                 )
               }
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+              className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-black dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
             >
               <option value="date_desc">Newest First</option>
               <option value="date_asc">Oldest First</option>
@@ -493,7 +493,7 @@ export default function PaymentsPage() {
                   {validateBillingDateRange(dateFrom, dateTo)}
                 </p>
               ) : (
-                <span className="text-xs text-slate-500 dark:text-slate-400">
+                <span className="text-xs text-zinc-500 dark:text-zinc-400">
                   Showing {filteredAndSorted.length} of {payments.length} payments
                 </span>
               )}
@@ -509,7 +509,7 @@ export default function PaymentsPage() {
                   setSortBy("date_desc");
                   setCurrentPage(1);
                 }}
-                className="text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
+                className="text-xs font-semibold text-zinc-900 hover:underline dark:text-white"
               >
                 Reset Filters
               </button>
@@ -518,14 +518,14 @@ export default function PaymentsPage() {
         </div>
 
         {/* Payments Table */}
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-[#303036] dark:bg-[#18181b]">
+        <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d]">
           {isLoading ? (
             <div className="space-y-3 p-6">
-              <p className="text-sm text-slate-500 dark:text-slate-400">
+              <p className="text-sm text-zinc-500 dark:text-zinc-400">
                 Loading payment history...
               </p>
-              <div className="h-12 animate-pulse rounded-lg bg-slate-100 dark:bg-[#27272a]" />
-              <div className="h-12 animate-pulse rounded-lg bg-slate-100 dark:bg-[#27272a]" />
+              <div className="h-12 animate-pulse rounded-lg bg-zinc-100 dark:bg-neutral-900" />
+              <div className="h-12 animate-pulse rounded-lg bg-zinc-100 dark:bg-neutral-900" />
             </div>
           ) : fetchError ? (
             <div className="p-6">
@@ -542,10 +542,10 @@ export default function PaymentsPage() {
             </div>
           ) : payments.length === 0 ? (
             <div className="p-12 text-center">
-              <p className="text-base font-semibold text-slate-800 dark:text-slate-200">
+              <p className="text-base font-semibold text-zinc-900 dark:text-slate-200">
                 No payments recorded yet
               </p>
-              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
                 Record payments against issued invoices to track balances and generate receipts.
               </p>
               <button
@@ -557,13 +557,13 @@ export default function PaymentsPage() {
               </button>
             </div>
           ) : filteredAndSorted.length === 0 ? (
-            <div className="p-10 text-center text-sm text-slate-500 dark:text-slate-400">
+            <div className="p-10 text-center text-sm text-zinc-500 dark:text-zinc-400">
               No payments match your current filters.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wider text-slate-500 dark:border-[#303036] dark:bg-[#111113] dark:text-slate-400">
+                <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-neutral-800 dark:bg-[#080808] dark:text-zinc-400">
                   <tr>
                     <th className="px-4 py-3">Payment #</th>
                     <th className="px-4 py-3">Invoice / Customer</th>
@@ -574,7 +574,7 @@ export default function PaymentsPage() {
                     <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200 dark:divide-[#27272a]">
+                <tbody className="divide-y divide-zinc-200 dark:divide-[#27272a]">
                   {paginated.map((payment) => {
                     const inv = payment.invoices;
                     const currency = inv?.currency ?? "INR";
@@ -583,9 +583,9 @@ export default function PaymentsPage() {
                     return (
                       <tr
                         key={payment.id}
-                        className="hover:bg-slate-50/80 dark:hover:bg-[#202024]"
+                        className="hover:bg-zinc-50/80 dark:hover:bg-[#202024]"
                       >
-                        <td className="px-4 py-3 font-mono font-semibold text-slate-900 dark:text-white">
+                        <td className="px-4 py-3 font-mono font-semibold text-black dark:text-white">
                           {payment.payment_number}
                         </td>
                         <td className="px-4 py-3">
@@ -593,27 +593,27 @@ export default function PaymentsPage() {
                             <>
                               <Link
                                 href={`/invoices/${inv.id}`}
-                                className="font-mono text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
+                                className="font-mono text-xs font-semibold text-zinc-900 hover:underline dark:text-white"
                               >
                                 {inv.invoice_number}
                               </Link>
-                              <p className="text-xs text-slate-600 dark:text-slate-300">
+                              <p className="text-xs text-zinc-600 dark:text-slate-300">
                                 {inv.customer_name}
                               </p>
                             </>
                           ) : (
-                            <span className="text-xs text-slate-400">—</span>
+                            <span className="text-xs text-zinc-400">—</span>
                           )}
                         </td>
-                        <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
+                        <td className="px-4 py-3 text-zinc-600 dark:text-slate-300">
                           {payment.payment_date}
                         </td>
                         <td className="px-4 py-3">
-                          <p className="text-slate-800 dark:text-slate-200">
+                          <p className="text-zinc-900 dark:text-slate-200">
                             {payment.payment_method}
                           </p>
                           {payment.reference_number && (
-                            <p className="font-mono text-xs text-slate-500">
+                            <p className="font-mono text-xs text-zinc-500">
                               Ref: {payment.reference_number}
                             </p>
                           )}
@@ -621,7 +621,7 @@ export default function PaymentsPage() {
                         <td
                           className={`px-4 py-3 text-right font-semibold ${
                             payment.status === "Reversed"
-                              ? "line-through text-slate-400"
+                              ? "line-through text-zinc-400"
                               : "text-green-700 dark:text-green-400"
                           }`}
                         >
@@ -649,7 +649,7 @@ export default function PaymentsPage() {
                               <button
                                 type="button"
                                 onClick={() => setReceiptPreviewData(receiptData)}
-                                className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-200 dark:bg-[#27272a] dark:text-slate-200"
+                                className="rounded-lg bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-200 dark:bg-neutral-900 dark:text-slate-200"
                               >
                                 Receipt
                               </button>
@@ -657,7 +657,7 @@ export default function PaymentsPage() {
                                 type="button"
                                 onClick={() => downloadPaymentReceiptPdf(receiptData)}
                                 title="Download Receipt PDF"
-                                className="rounded-lg bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100 dark:bg-blue-950 dark:text-blue-300"
+                                className="rounded-lg bg-zinc-100 px-2 py-1 text-xs font-medium text-black hover:bg-zinc-200 dark:bg-neutral-900 dark:text-zinc-100"
                               >
                                 ⬇️
                               </button>
@@ -679,7 +679,7 @@ export default function PaymentsPage() {
                               </button>
                             </div>
                           ) : (
-                            <span className="text-xs text-slate-400">Reversed</span>
+                            <span className="text-xs text-zinc-400">Reversed</span>
                           )}
                         </td>
                       </tr>
@@ -692,7 +692,7 @@ export default function PaymentsPage() {
 
           {/* Pagination */}
           {filteredAndSorted.length > PAGE_SIZE && (
-            <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-xs text-slate-600 dark:border-[#303036] dark:text-slate-400">
+            <div className="flex items-center justify-between border-t border-zinc-200 px-4 py-3 text-xs text-zinc-600 dark:border-neutral-800 dark:text-zinc-400">
               <span>
                 Showing {(safePage - 1) * PAGE_SIZE + 1}–
                 {Math.min(safePage * PAGE_SIZE, filteredAndSorted.length)} of{" "}
@@ -703,7 +703,7 @@ export default function PaymentsPage() {
                   type="button"
                   disabled={safePage <= 1}
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  className="rounded border border-slate-300 px-2.5 py-1 disabled:opacity-50 dark:border-[#52525b]"
+                  className="rounded border border-zinc-300 px-2.5 py-1 disabled:opacity-50 dark:border-neutral-700"
                 >
                   Previous
                 </button>
@@ -714,7 +714,7 @@ export default function PaymentsPage() {
                   type="button"
                   disabled={safePage >= totalPages}
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  className="rounded border border-slate-300 px-2.5 py-1 disabled:opacity-50 dark:border-[#52525b]"
+                  className="rounded border border-zinc-300 px-2.5 py-1 disabled:opacity-50 dark:border-neutral-700"
                 >
                   Next
                 </button>

@@ -309,23 +309,23 @@ export default function QuotationDetailPage() {
     : null;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#09090b] dark:text-[#f4f4f5]">
+    <div className="min-h-screen bg-[#fafafa] text-black dark:bg-black dark:text-white">
       <AppHeader />
 
       <main className="mx-auto max-w-5xl px-4 py-10 sm:px-8">
         <div className="mb-6">
           <Link
             href="/quotations"
-            className="text-sm font-medium text-blue-600 hover:underline dark:text-blue-400"
+            className="text-sm font-medium text-zinc-900 hover:underline dark:text-white"
           >
             ← Back to Quotations
           </Link>
         </div>
 
         {isLoading ? (
-          <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-8 dark:border-[#303036] dark:bg-[#18181b]">
-            <div className="h-6 w-48 animate-pulse rounded bg-slate-200 dark:bg-[#27272a]" />
-            <div className="h-32 animate-pulse rounded bg-slate-100 dark:bg-[#27272a]" />
+          <div className="space-y-4 rounded-xl border border-zinc-200 bg-white p-8 dark:border-neutral-800 dark:bg-[#0d0d0d]">
+            <div className="h-6 w-48 animate-pulse rounded bg-zinc-200 dark:bg-neutral-900" />
+            <div className="h-32 animate-pulse rounded bg-zinc-100 dark:bg-neutral-900" />
           </div>
         ) : errorMessage || !quotation ? (
           <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
@@ -343,17 +343,17 @@ export default function QuotationDetailPage() {
             )}
 
             {/* Header & Actions */}
-            <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-[#303036] dark:bg-[#18181b]">
+            <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d]">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <div className="flex flex-wrap items-center gap-3">
-                    <h1 className="font-mono text-2xl font-bold text-slate-900 dark:text-white">
+                    <h1 className="font-mono text-2xl font-bold text-black dark:text-white">
                       {quotation.quote_number}
                     </h1>
                     <StatusBadge status={effectiveStatus} />
                   </div>
-                  <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                    Customer: <strong className="text-slate-800 dark:text-slate-200">{quotation.customer_name}</strong> ({quotation.customer_phone})
+                  <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+                    Customer: <strong className="text-zinc-900 dark:text-slate-200">{quotation.customer_name}</strong> ({quotation.customer_phone})
                   </p>
                 </div>
 
@@ -363,7 +363,7 @@ export default function QuotationDetailPage() {
                       <button
                         type="button"
                         onClick={() => setShowPdfPreview(true)}
-                        className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white dark:hover:bg-[#3f3f46]"
+                        className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:hover:bg-neutral-800"
                       >
                         👁️ Preview / Print
                       </button>
@@ -380,12 +380,12 @@ export default function QuotationDetailPage() {
               </div>
 
               {/* Lifecycle Controls */}
-              <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-slate-200 pt-4 dark:border-[#303036]">
+              <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-zinc-200 pt-4 dark:border-neutral-800">
                 {quotation.status === "Draft" && (
                   <>
                     <Link
                       href={`/quotations/${quotation.id}/edit`}
-                      className="rounded-lg bg-slate-100 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200 dark:bg-[#27272a] dark:text-white"
+                      className="rounded-lg bg-zinc-100 px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-200 dark:bg-neutral-900 dark:text-white"
                     >
                       Edit Draft
                     </Link>
@@ -393,7 +393,7 @@ export default function QuotationDetailPage() {
                       type="button"
                       disabled={isUpdatingStatus}
                       onClick={() => handleStatusChange("Sent")}
-                      className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+                      className="rounded-lg bg-black px-3 py-2 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200 disabled:opacity-60"
                     >
                       Mark as Sent
                     </button>
@@ -436,7 +436,7 @@ export default function QuotationDetailPage() {
                       setActionError(null);
                       setShowConvertModal(true);
                     }}
-                    className="rounded-lg bg-purple-600 px-4 py-2 text-sm font-semibold text-white hover:bg-purple-700"
+                    className="rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
                   >
                     ⚡ Convert to Invoice
                   </button>
@@ -445,7 +445,7 @@ export default function QuotationDetailPage() {
                 {linkedInvoice && (
                   <Link
                     href={`/invoices/${linkedInvoice.id}`}
-                    className="inline-flex items-center gap-2 rounded-lg border border-purple-300 bg-purple-50 px-3 py-2 text-sm font-semibold text-purple-800 hover:bg-purple-100 dark:border-purple-900 dark:bg-purple-950/50 dark:text-purple-300"
+                    className="inline-flex items-center gap-2 rounded-lg border border-zinc-300 bg-zinc-100 px-3 py-2 text-sm font-semibold text-black hover:bg-zinc-200 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:hover:bg-neutral-800"
                   >
                     <span>Linked Invoice:</span>
                     <span className="font-mono">{linkedInvoice.invoice_number}</span>
@@ -457,34 +457,34 @@ export default function QuotationDetailPage() {
 
             {/* Metadata Grid */}
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-[#303036] dark:bg-[#18181b]">
-                <p className="text-xs font-semibold uppercase text-slate-500">Issue Date</p>
+              <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-neutral-800 dark:bg-[#0d0d0d]">
+                <p className="text-xs font-semibold uppercase text-zinc-500">Issue Date</p>
                 <p className="mt-1 font-semibold">{quotation.issue_date}</p>
               </div>
-              <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-[#303036] dark:bg-[#18181b]">
-                <p className="text-xs font-semibold uppercase text-slate-500">Valid Until</p>
+              <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-neutral-800 dark:bg-[#0d0d0d]">
+                <p className="text-xs font-semibold uppercase text-zinc-500">Valid Until</p>
                 <p className="mt-1 font-semibold">{quotation.valid_until || "—"}</p>
               </div>
-              <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-[#303036] dark:bg-[#18181b]">
-                <p className="text-xs font-semibold uppercase text-slate-500">Currency</p>
+              <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-neutral-800 dark:bg-[#0d0d0d]">
+                <p className="text-xs font-semibold uppercase text-zinc-500">Currency</p>
                 <p className="mt-1 font-semibold">{quotation.currency}</p>
               </div>
-              <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-[#303036] dark:bg-[#18181b]">
-                <p className="text-xs font-semibold uppercase text-slate-500">Grand Total</p>
-                <p className="mt-1 text-lg font-bold text-blue-700 dark:text-blue-400">
+              <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-neutral-800 dark:bg-[#0d0d0d]">
+                <p className="text-xs font-semibold uppercase text-zinc-500">Grand Total</p>
+                <p className="mt-1 text-lg font-bold text-black dark:text-white">
                   {formatCurrency(quotation.total, quotation.currency)}
                 </p>
               </div>
             </div>
 
             {/* Itemized Pricing Table */}
-            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-[#303036] dark:bg-[#18181b]">
-              <div className="border-b border-slate-200 px-6 py-4 dark:border-[#303036]">
+            <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d]">
+              <div className="border-b border-zinc-200 px-6 py-4 dark:border-neutral-800">
                 <h2 className="text-base font-semibold">Itemized Pricing</h2>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
-                  <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500 dark:border-[#303036] dark:bg-[#111113] dark:text-slate-400">
+                  <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase text-zinc-500 dark:border-neutral-800 dark:bg-[#080808] dark:text-zinc-400">
                     <tr>
                       <th className="px-4 py-3">Description</th>
                       <th className="px-4 py-3 text-right">Qty</th>
@@ -494,26 +494,26 @@ export default function QuotationDetailPage() {
                       <th className="px-4 py-3 text-right">Line Total</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200 dark:divide-[#27272a]">
+                  <tbody className="divide-y divide-zinc-200 dark:divide-[#27272a]">
                     {items.map((item) => (
                       <tr key={item.id}>
-                        <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
+                        <td className="px-4 py-3 font-medium text-black dark:text-white">
                           {item.description}
                         </td>
-                        <td className="px-4 py-3 text-right text-slate-600 dark:text-slate-300">
+                        <td className="px-4 py-3 text-right text-zinc-600 dark:text-slate-300">
                           {Number(item.quantity)}
                           {item.unit ? ` ${item.unit}` : ""}
                         </td>
-                        <td className="px-4 py-3 text-right text-slate-600 dark:text-slate-300">
+                        <td className="px-4 py-3 text-right text-zinc-600 dark:text-slate-300">
                           {formatCurrency(item.unit_price, quotation.currency)}
                         </td>
-                        <td className="px-4 py-3 text-right text-slate-600 dark:text-slate-300">
+                        <td className="px-4 py-3 text-right text-zinc-600 dark:text-slate-300">
                           {Number(item.discount_percent)}% ({formatCurrency(item.line_discount, quotation.currency)})
                         </td>
-                        <td className="px-4 py-3 text-right text-slate-600 dark:text-slate-300">
+                        <td className="px-4 py-3 text-right text-zinc-600 dark:text-slate-300">
                           {Number(item.tax_percent)}% ({formatCurrency(item.line_tax, quotation.currency)})
                         </td>
-                        <td className="px-4 py-3 text-right font-semibold text-slate-900 dark:text-white">
+                        <td className="px-4 py-3 text-right font-semibold text-black dark:text-white">
                           {formatCurrency(item.line_total, quotation.currency)}
                         </td>
                       </tr>
@@ -522,21 +522,21 @@ export default function QuotationDetailPage() {
                 </table>
               </div>
 
-              <div className="flex justify-end border-t border-slate-200 p-6 dark:border-[#303036]">
+              <div className="flex justify-end border-t border-zinc-200 p-6 dark:border-neutral-800">
                 <div className="w-full max-w-xs space-y-2 text-sm">
-                  <div className="flex justify-between text-slate-600 dark:text-slate-300">
+                  <div className="flex justify-between text-zinc-600 dark:text-slate-300">
                     <span>Subtotal</span>
                     <span>{formatCurrency(quotation.subtotal, quotation.currency)}</span>
                   </div>
-                  <div className="flex justify-between text-slate-600 dark:text-slate-300">
+                  <div className="flex justify-between text-zinc-600 dark:text-slate-300">
                     <span>Discount</span>
                     <span>- {formatCurrency(quotation.discount_amount, quotation.currency)}</span>
                   </div>
-                  <div className="flex justify-between text-slate-600 dark:text-slate-300">
+                  <div className="flex justify-between text-zinc-600 dark:text-slate-300">
                     <span>Tax</span>
                     <span>+ {formatCurrency(quotation.tax_amount, quotation.currency)}</span>
                   </div>
-                  <div className="flex justify-between border-t border-slate-200 pt-2 text-base font-bold text-blue-700 dark:border-[#303036] dark:text-blue-400">
+                  <div className="flex justify-between border-t border-zinc-200 pt-2 text-base font-bold text-black dark:border-neutral-800 dark:text-white">
                     <span>Grand Total</span>
                     <span>{formatCurrency(quotation.total, quotation.currency)}</span>
                   </div>
@@ -546,25 +546,25 @@ export default function QuotationDetailPage() {
 
             {/* Notes, Terms & Activity Timestamps */}
             <div className="grid gap-6 sm:grid-cols-2">
-              <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-[#303036] dark:bg-[#18181b]">
-                <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
+              <div className="rounded-xl border border-zinc-200 bg-white p-6 dark:border-neutral-800 dark:bg-[#0d0d0d]">
+                <h3 className="text-sm font-semibold uppercase tracking-wider text-zinc-500">
                   Notes
                 </h3>
-                <p className="mt-2 whitespace-pre-wrap text-sm text-slate-700 dark:text-slate-300">
+                <p className="mt-2 whitespace-pre-wrap text-sm text-zinc-700 dark:text-slate-300">
                   {quotation.notes || "No notes provided."}
                 </p>
               </div>
-              <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-[#303036] dark:bg-[#18181b]">
-                <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
+              <div className="rounded-xl border border-zinc-200 bg-white p-6 dark:border-neutral-800 dark:bg-[#0d0d0d]">
+                <h3 className="text-sm font-semibold uppercase tracking-wider text-zinc-500">
                   Terms & Conditions
                 </h3>
-                <p className="mt-2 whitespace-pre-wrap text-sm text-slate-700 dark:text-slate-300">
+                <p className="mt-2 whitespace-pre-wrap text-sm text-zinc-700 dark:text-slate-300">
                   {quotation.terms || "No terms specified."}
                 </p>
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-6 text-xs text-slate-500 dark:text-slate-400">
+            <div className="flex flex-wrap gap-6 text-xs text-zinc-500 dark:text-zinc-400">
               <span>Created: {new Date(quotation.created_at).toLocaleString()}</span>
               <span>Last Updated: {new Date(quotation.updated_at).toLocaleString()}</span>
             </div>
@@ -580,17 +580,17 @@ export default function QuotationDetailPage() {
           aria-label="Convert Quotation to Invoice"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
         >
-          <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-xl dark:border-[#303036] dark:bg-[#18181b]">
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+          <div className="w-full max-w-md rounded-xl border border-zinc-200 bg-white p-6 shadow-xl dark:border-neutral-800 dark:bg-[#0d0d0d]">
+            <h3 className="text-lg font-bold text-black dark:text-white">
               Convert {quotation.quote_number} to Invoice
             </h3>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
               All customer details, line items, discounts, taxes, and totals will be copied atomically into a new invoice.
             </p>
 
             <form onSubmit={handleConvert} className="mt-4 space-y-4">
               <div>
-                <label className="mb-1 block text-xs font-semibold uppercase text-slate-500">
+                <label className="mb-1 block text-xs font-semibold uppercase text-zinc-500">
                   Invoice Issue Date *
                 </label>
                 <input
@@ -598,12 +598,12 @@ export default function QuotationDetailPage() {
                   value={convertIssueDate}
                   disabled={isConverting}
                   onChange={(e) => setConvertIssueDate(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-[#52525b] dark:bg-[#27272a] dark:text-white dark:[color-scheme:dark]"
+                  className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:[color-scheme:dark]"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold uppercase text-slate-500">
+                <label className="mb-1 block text-xs font-semibold uppercase text-zinc-500">
                   Invoice Due Date (Optional)
                 </label>
                 <input
@@ -611,7 +611,7 @@ export default function QuotationDetailPage() {
                   value={convertDueDate}
                   disabled={isConverting}
                   onChange={(e) => setConvertDueDate(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-[#52525b] dark:bg-[#27272a] dark:text-white dark:[color-scheme:dark]"
+                  className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:[color-scheme:dark]"
                 />
               </div>
 
@@ -620,14 +620,14 @@ export default function QuotationDetailPage() {
                   type="button"
                   disabled={isConverting}
                   onClick={() => setShowConvertModal(false)}
-                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-[#52525b] dark:text-white dark:hover:bg-[#27272a]"
+                  className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:border-neutral-700 dark:text-white dark:hover:bg-neutral-900"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isConverting}
-                  className="rounded-lg bg-purple-600 px-4 py-2 text-sm font-semibold text-white hover:bg-purple-700 disabled:opacity-60"
+                  className="rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white hover:bg-zinc-800 disabled:opacity-60 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
                 >
                   {isConverting ? "Converting..." : "Confirm Conversion"}
                 </button>

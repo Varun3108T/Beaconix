@@ -6,21 +6,21 @@ import BillingDocumentForm from "@/components/billing/BillingDocumentForm";
 
 export default function NewQuotationPage() {
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#09090b] dark:text-[#f4f4f5]">
+    <div className="min-h-screen bg-[#fafafa] text-black dark:bg-black dark:text-white">
       <AppHeader />
 
       <main className="mx-auto max-w-5xl px-4 py-10 sm:px-8">
         <div className="mb-6">
           <Link
             href="/quotations"
-            className="text-sm font-medium text-blue-600 hover:underline dark:text-blue-400"
+            className="text-sm font-medium text-zinc-900 hover:underline dark:text-white"
           >
             ← Back to Quotations
           </Link>
           <h1 className="mt-2 text-3xl font-bold tracking-tight">
             New Quotation
           </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
             A unique quotation number will be generated atomically when you save.
           </p>
         </div>

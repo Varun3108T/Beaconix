@@ -161,31 +161,31 @@ export default function InvoicesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#09090b] dark:text-[#f4f4f5]">
+    <div className="min-h-screen bg-[#fafafa] text-black dark:bg-black dark:text-white">
       <AppHeader />
 
       <main className="mx-auto max-w-6xl px-4 py-10 sm:px-8">
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-blue-600">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500 dark:text-zinc-400">
               Billing & Receivables
             </p>
             <h1 className="mt-1 text-3xl font-bold tracking-tight">Invoices</h1>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
               Issue invoices directly or from accepted quotations, and generate PDFs.
             </p>
           </div>
 
           <Link
             href="/invoices/new"
-            className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+            className="rounded-lg bg-black px-4 py-2.5 text-sm font-semibold text-white hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
           >
             + New Invoice
           </Link>
         </div>
 
         {/* Filters Bar */}
-        <div className="mb-6 rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-[#303036] dark:bg-[#18181b]">
+        <div className="mb-6 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d]">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <input
               type="text"
@@ -195,7 +195,7 @@ export default function InvoicesPage() {
                 setSearchQuery(e.target.value);
                 setCurrentPage(1);
               }}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+              className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-black dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
             />
 
             <select
@@ -205,7 +205,7 @@ export default function InvoicesPage() {
                 setStatusFilter(e.target.value as "All" | InvoiceStatus);
                 setCurrentPage(1);
               }}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+              className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-black dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
             >
               <option value="All">All Statuses</option>
               <option value="Draft">Draft</option>
@@ -224,7 +224,7 @@ export default function InvoicesPage() {
                 setDateFrom(e.target.value);
                 setCurrentPage(1);
               }}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white dark:[color-scheme:dark]"
+              className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-black dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:[color-scheme:dark]"
             />
 
             <input
@@ -235,7 +235,7 @@ export default function InvoicesPage() {
                 setDateTo(e.target.value);
                 setCurrentPage(1);
               }}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white dark:[color-scheme:dark]"
+              className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-black dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:[color-scheme:dark]"
             />
 
             <select
@@ -250,7 +250,7 @@ export default function InvoicesPage() {
                     | "amount_asc"
                 )
               }
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+              className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-black dark:focus:border-white dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
             >
               <option value="date_desc">Newest First</option>
               <option value="date_asc">Oldest First</option>
@@ -274,7 +274,7 @@ export default function InvoicesPage() {
                   {validateBillingDateRange(dateFrom, dateTo)}
                 </p>
               ) : (
-                <span className="text-xs text-slate-500 dark:text-slate-400">
+                <span className="text-xs text-zinc-500 dark:text-zinc-400">
                   Showing {filteredAndSorted.length} of {invoices.length} invoices
                 </span>
               )}
@@ -289,7 +289,7 @@ export default function InvoicesPage() {
                   setSortBy("date_desc");
                   setCurrentPage(1);
                 }}
-                className="text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
+                className="text-xs font-semibold text-zinc-900 hover:underline dark:text-white"
               >
                 Reset Filters
               </button>
@@ -298,14 +298,14 @@ export default function InvoicesPage() {
         </div>
 
         {/* List / States */}
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-[#303036] dark:bg-[#18181b]">
+        <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d]">
           {isLoading ? (
             <div className="space-y-3 p-6">
-              <p className="text-sm text-slate-500 dark:text-slate-400">
+              <p className="text-sm text-zinc-500 dark:text-zinc-400">
                 Loading invoices...
               </p>
-              <div className="h-12 animate-pulse rounded-lg bg-slate-100 dark:bg-[#27272a]" />
-              <div className="h-12 animate-pulse rounded-lg bg-slate-100 dark:bg-[#27272a]" />
+              <div className="h-12 animate-pulse rounded-lg bg-zinc-100 dark:bg-neutral-900" />
+              <div className="h-12 animate-pulse rounded-lg bg-zinc-100 dark:bg-neutral-900" />
             </div>
           ) : fetchError ? (
             <div className="p-6">
@@ -322,29 +322,29 @@ export default function InvoicesPage() {
             </div>
           ) : invoices.length === 0 ? (
             <div className="p-12 text-center">
-              <p className="text-base font-semibold text-slate-800 dark:text-slate-200">
+              <p className="text-base font-semibold text-zinc-900 dark:text-slate-200">
                 No invoices yet
               </p>
-              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
                 Create an invoice directly or convert an accepted quotation.
               </p>
               <Link
                 href="/invoices/new"
-                className="mt-4 inline-block rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+                className="mt-4 inline-block rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
               >
                 + Create Invoice
               </Link>
             </div>
           ) : filteredAndSorted.length === 0 ? (
             <div className="p-10 text-center">
-              <p className="text-sm text-slate-500 dark:text-slate-400">
+              <p className="text-sm text-zinc-500 dark:text-zinc-400">
                 No invoices match your current filters.
               </p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wider text-slate-500 dark:border-[#303036] dark:bg-[#111113] dark:text-slate-400">
+                <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-neutral-800 dark:bg-[#080808] dark:text-zinc-400">
                   <tr>
                     <th className="px-4 py-3">Invoice #</th>
                     <th className="px-4 py-3">Customer</th>
@@ -355,7 +355,7 @@ export default function InvoicesPage() {
                     <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200 dark:divide-[#27272a]">
+                <tbody className="divide-y divide-zinc-200 dark:divide-[#27272a]">
                   {paginated.map((invoice) => {
                     const effectiveStatus = getEffectiveInvoiceStatus(
                       invoice.status,
@@ -367,30 +367,30 @@ export default function InvoicesPage() {
                     return (
                       <tr
                         key={invoice.id}
-                        className="hover:bg-slate-50/80 dark:hover:bg-[#202024]"
+                        className="hover:bg-zinc-50/80 dark:hover:bg-[#202024]"
                       >
-                        <td className="px-4 py-3 font-mono font-semibold text-blue-700 dark:text-blue-400">
+                        <td className="px-4 py-3 font-mono font-semibold text-black dark:text-white">
                           <Link href={`/invoices/${invoice.id}`} className="hover:underline">
                             {invoice.invoice_number}
                           </Link>
                         </td>
                         <td className="px-4 py-3">
-                          <p className="font-medium text-slate-900 dark:text-white">
+                          <p className="font-medium text-black dark:text-white">
                             {invoice.customer_name}
                           </p>
-                          <p className="text-xs text-slate-500 dark:text-slate-400">
+                          <p className="text-xs text-zinc-500 dark:text-zinc-400">
                             {invoice.customer_phone}
                           </p>
                         </td>
-                        <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
+                        <td className="px-4 py-3 text-zinc-600 dark:text-slate-300">
                           {invoice.issue_date}
                         </td>
-                        <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
+                        <td className="px-4 py-3 text-zinc-600 dark:text-slate-300">
                           {invoice.due_date || "—"}
                         </td>
-                        <td className="px-4 py-3 text-right font-semibold text-slate-900 dark:text-white">
+                        <td className="px-4 py-3 text-right font-semibold text-black dark:text-white">
                           {formatCurrency(invoice.total, invoice.currency)}
-                          <span className="ml-1 text-[11px] font-normal text-slate-400">
+                          <span className="ml-1 text-[11px] font-normal text-zinc-400">
                             {invoice.currency}
                           </span>
                         </td>
@@ -401,7 +401,7 @@ export default function InvoicesPage() {
                           <div className="flex items-center justify-end gap-2">
                             <Link
                               href={`/invoices/${invoice.id}`}
-                              className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-200 dark:bg-[#27272a] dark:text-slate-200 dark:hover:bg-[#3f3f46]"
+                              className="rounded-lg bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-200 dark:bg-neutral-900 dark:text-slate-200 dark:hover:bg-neutral-800"
                             >
                               View
                             </Link>
@@ -409,7 +409,7 @@ export default function InvoicesPage() {
                               <>
                                 <Link
                                   href={`/invoices/${invoice.id}/edit`}
-                                  className="rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100 dark:bg-blue-950 dark:text-blue-300"
+                                  className="rounded-lg bg-zinc-100 px-2.5 py-1 text-xs font-medium text-black hover:bg-zinc-200 dark:bg-neutral-900 dark:text-zinc-100"
                                 >
                                   Edit
                                 </Link>
@@ -435,7 +435,7 @@ export default function InvoicesPage() {
 
           {/* Pagination */}
           {filteredAndSorted.length > PAGE_SIZE && (
-            <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-xs text-slate-600 dark:border-[#303036] dark:text-slate-400">
+            <div className="flex items-center justify-between border-t border-zinc-200 px-4 py-3 text-xs text-zinc-600 dark:border-neutral-800 dark:text-zinc-400">
               <span>
                 Showing {(safePage - 1) * PAGE_SIZE + 1}–
                 {Math.min(safePage * PAGE_SIZE, filteredAndSorted.length)} of{" "}
@@ -446,7 +446,7 @@ export default function InvoicesPage() {
                   type="button"
                   disabled={safePage <= 1}
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  className="rounded border border-slate-300 px-2.5 py-1 disabled:opacity-50 dark:border-[#52525b]"
+                  className="rounded border border-zinc-300 px-2.5 py-1 disabled:opacity-50 dark:border-neutral-700"
                 >
                   Previous
                 </button>
@@ -457,7 +457,7 @@ export default function InvoicesPage() {
                   type="button"
                   disabled={safePage >= totalPages}
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  className="rounded border border-slate-300 px-2.5 py-1 disabled:opacity-50 dark:border-[#52525b]"
+                  className="rounded border border-zinc-300 px-2.5 py-1 disabled:opacity-50 dark:border-neutral-700"
                 >
                   Next
                 </button>

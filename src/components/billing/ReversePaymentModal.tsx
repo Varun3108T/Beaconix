@@ -84,23 +84,23 @@ export default function ReversePaymentModal({
       aria-label={`Reverse Payment ${payment.payment_number}`}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
     >
-      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-[#303036] dark:bg-[#18181b]">
+      <div className="w-full max-w-md rounded-xl border border-zinc-200 bg-white p-6 shadow-2xl dark:border-neutral-800 dark:bg-[#0d0d0d]">
         <h3 className="text-lg font-bold text-red-700 dark:text-red-400">
           Reverse Payment {payment.payment_number}
         </h3>
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+        <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
           Reversing preserves the original payment record for audit history, excludes it from the invoice balance, and recalculates the invoice status automatically.
         </p>
 
-        <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs dark:border-[#303036] dark:bg-[#111113]">
+        <div className="mt-4 rounded-lg border border-zinc-200 bg-zinc-50 p-3 text-xs dark:border-neutral-800 dark:bg-[#080808]">
           <p>
-            <span className="text-slate-500">Amount:</span>{" "}
-            <strong className="text-slate-900 dark:text-white">
+            <span className="text-zinc-500">Amount:</span>{" "}
+            <strong className="text-black dark:text-white">
               {formatCurrency(payment.amount, payment.currency)}
             </strong>
           </p>
           <p className="mt-1">
-            <span className="text-slate-500">Date & Method:</span> {payment.payment_date} •{" "}
+            <span className="text-zinc-500">Date & Method:</span> {payment.payment_date} •{" "}
             {payment.payment_method}
           </p>
         </div>
@@ -118,7 +118,7 @@ export default function ReversePaymentModal({
           <div>
             <label
               htmlFor="reversal-reason"
-              className="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+              className="mb-1 block text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400"
             >
               Reversal Reason *
             </label>
@@ -130,7 +130,7 @@ export default function ReversePaymentModal({
               value={reason}
               disabled={isSubmitting}
               onChange={(e) => setReason(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-red-500 dark:border-[#52525b] dark:bg-[#27272a] dark:text-white"
+              className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-red-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
             />
           </div>
 
@@ -139,7 +139,7 @@ export default function ReversePaymentModal({
               type="button"
               disabled={isSubmitting}
               onClick={onClose}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-[#52525b] dark:text-white dark:hover:bg-[#27272a]"
+              className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:border-neutral-700 dark:text-white dark:hover:bg-neutral-900"
             >
               Cancel
             </button>
