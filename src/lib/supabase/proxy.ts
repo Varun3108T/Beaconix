@@ -41,9 +41,9 @@ export async function updateSession(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
 
-  // 1. Protect authenticated app routes (/, /quotations, /invoices, /payments, /reports, /settings): redirect unauthenticated users to /login
+  // 1. Protect authenticated app routes (/quotations, /invoices, /payments, /reports, /settings): redirect unauthenticated users to /login.
+  //    Note: "/" renders the public LandingPage when unauthenticated and the authenticated WorkspaceDashboard when signed in.
   const isProtectedRoute =
-    pathname === "/" ||
     pathname === "/quotations" ||
     pathname.startsWith("/quotations/") ||
     pathname === "/invoices" ||
