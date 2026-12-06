@@ -365,14 +365,14 @@ export default function QuotationDetailPage() {
                         onClick={() => setShowPdfPreview(true)}
                         className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:hover:bg-neutral-800"
                       >
-                        👁️ Preview / Print
+                        Preview / Print
                       </button>
                       <button
                         type="button"
                         onClick={() => downloadBillingPdf(pdfData)}
                         className="rounded-lg bg-slate-800 px-3 py-2 text-sm font-medium text-white hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600"
                       >
-                        ⬇️ Download PDF
+                        Download PDF
                       </button>
                     </>
                   )}
@@ -438,7 +438,7 @@ export default function QuotationDetailPage() {
                     }}
                     className="rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
                   >
-                    ⚡ Convert to Invoice
+                    Convert to Invoice
                   </button>
                 )}
 

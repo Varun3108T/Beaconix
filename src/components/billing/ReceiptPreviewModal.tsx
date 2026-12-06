@@ -80,14 +80,14 @@ export default function ReceiptPreviewModal({
               onClick={handlePrint}
               className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:hover:bg-neutral-800"
             >
-              🖨️ Print
+              Print
             </button>
             <button
               type="button"
               onClick={() => downloadPaymentReceiptPdf(data)}
               className="rounded-lg bg-green-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-700"
             >
-              ⬇️ Download Receipt
+              Download Receipt
             </button>
             <button
               type="button"

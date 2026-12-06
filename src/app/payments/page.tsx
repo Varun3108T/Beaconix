@@ -659,7 +659,7 @@ export default function PaymentsPage() {
                                 title="Download Receipt PDF"
                                 className="rounded-lg bg-zinc-100 px-2 py-1 text-xs font-medium text-black hover:bg-zinc-200 dark:bg-neutral-900 dark:text-zinc-100"
                               >
-                                ⬇️
+                                PDF
                               </button>
                               <button
                                 type="button"

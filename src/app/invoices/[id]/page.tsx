@@ -442,14 +442,14 @@ export default function InvoiceDetailPage() {
                         onClick={() => setShowPdfPreview(true)}
                         className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:hover:bg-neutral-800"
                       >
-                        👁️ Preview / Print
+                        Preview / Print
                       </button>
                       <button
                         type="button"
                         onClick={() => downloadBillingPdf(pdfData)}
                         className="rounded-lg bg-slate-800 px-3 py-2 text-sm font-medium text-white hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600"
                       >
-                        ⬇️ Download PDF
+                        Download PDF
                       </button>
                     </>
                   )}
@@ -666,7 +666,7 @@ export default function InvoiceDetailPage() {
                                 onClick={() => downloadPaymentReceiptPdf(receiptData)}
                                 className="rounded-lg bg-zinc-100 px-2.5 py-1 text-xs font-medium text-black hover:bg-zinc-200 dark:bg-neutral-900 dark:text-zinc-100"
                               >
-                                ⬇️ PDF
+                                PDF
                               </button>
                               <button
                                 type="button"
