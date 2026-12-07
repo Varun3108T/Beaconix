@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import ThemeToggle from "@/components/ThemeToggle";
+import { InteractiveHoverLink } from "@/components/ui/interactive-hover-button";
 
 type PreviewTab = "customers" | "jobs" | "invoices";
 
@@ -165,18 +166,16 @@ export default function LandingPage() {
 
           <div className="flex items-center gap-2.5">
             <ThemeToggle />
-            <Link
+            <InteractiveHoverLink
               href="/login"
-              className="rounded-lg border border-zinc-200 bg-white px-3.5 py-1.5 text-xs font-medium text-zinc-900 transition hover:border-zinc-400 hover:bg-zinc-50 dark:border-neutral-800 dark:bg-neutral-950 dark:text-zinc-100 dark:hover:border-neutral-600"
-            >
-              Log in
-            </Link>
-            <Link
+              text="Log in"
+              className="px-4 py-1.5 text-xs"
+            />
+            <InteractiveHoverLink
               href="/signup"
-              className="rounded-lg bg-black px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
-            >
-              Start for free
-            </Link>
+              text="Start for free"
+              className="px-4 py-1.5 text-xs"
+            />
           </div>
         </div>
       </header>
@@ -201,18 +200,16 @@ export default function LandingPage() {
             </p>
 
             <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
-              <Link
+              <InteractiveHoverLink
                 href="/signup"
-                className="rounded-full bg-black px-7 py-3 text-sm font-medium text-white shadow-sm transition hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
-              >
-                Start for free →
-              </Link>
-              <Link
+                text="Start for free"
+                className="px-7 py-3 text-sm"
+              />
+              <InteractiveHoverLink
                 href="/login"
-                className="rounded-full border border-zinc-300 bg-white px-7 py-3 text-sm font-medium text-black transition hover:border-black hover:bg-zinc-50 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white dark:hover:border-neutral-500 dark:hover:bg-neutral-900"
-              >
-                Log in to workspace
-              </Link>
+                text="Log in to workspace"
+                className="px-7 py-3 text-sm"
+              />
             </div>
 
             <p className="mt-4 text-xs text-zinc-500 dark:text-zinc-500">
@@ -520,18 +517,16 @@ export default function LandingPage() {
             managing customers, jobs, and billing with precision.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <Link
+            <InteractiveHoverLink
               href="/signup"
-              className="rounded-full bg-white px-7 py-3 text-sm font-medium text-black transition hover:bg-zinc-200"
-            >
-              Create free account →
-            </Link>
-            <Link
+              text="Create free account"
+              className="border-zinc-700 bg-zinc-950 px-7 py-3 text-sm text-white"
+            />
+            <InteractiveHoverLink
               href="/login"
-              className="rounded-full border border-zinc-700 px-7 py-3 text-sm font-medium text-white transition hover:border-zinc-500 hover:bg-zinc-900"
-            >
-              Sign in
-            </Link>
+              text="Sign in"
+              className="border-zinc-700 bg-zinc-950 px-7 py-3 text-sm text-white"
+            />
           </div>
         </div>
       </section>

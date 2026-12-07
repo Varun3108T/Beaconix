@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import AppHeader from "@/components/AppHeader";
+import { InteractiveHoverButton } from "@/components/ui/interactive-hover-button";
 import RecordPaymentModal, {
   type EligibleInvoiceOption,
 } from "@/components/billing/RecordPaymentModal";
@@ -289,13 +290,12 @@ export default function PaymentsPage() {
             </p>
           </div>
 
-          <button
+          <InteractiveHoverButton
             type="button"
             onClick={() => setShowRecordModal(true)}
-            className="rounded-lg bg-green-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-green-700"
-          >
-            + Record Payment
-          </button>
+            text="Record Payment"
+            className="px-5 py-2.5 text-sm"
+          />
         </div>
 
         {/* Summary KPI Cards (isolated per currency) */}

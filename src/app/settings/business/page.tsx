@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import AppHeader from "@/components/AppHeader";
+import { InteractiveHoverButton } from "@/components/ui/interactive-hover-button";
 import { SUPPORTED_CURRENCIES } from "@/lib/billing/types";
 import {
   EMPTY_BUSINESS_PROFILE_FORM,
@@ -304,18 +305,19 @@ export default function BusinessSettingsPage() {
                     onChange={handleLogoFileChange}
                     className="hidden"
                   />
-                  <button
+                  <InteractiveHoverButton
                     type="button"
                     disabled={isUploadingLogo || isRemovingLogo}
                     onClick={() => fileInputRef.current?.click()}
-                    className="rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200 disabled:opacity-60"
-                  >
-                    {isUploadingLogo
-                      ? "Uploading..."
-                      : logoPath
-                      ? "Replace Logo"
-                      : "Upload Logo"}
-                  </button>
+                    text={
+                      isUploadingLogo
+                        ? "Uploading..."
+                        : logoPath
+                        ? "Replace Logo"
+                        : "Upload Logo"
+                    }
+                    className="px-5 py-2 text-sm"
+                  />
 
                   {logoPath && (
                     <button
@@ -647,13 +649,12 @@ export default function BusinessSettingsPage() {
                   Issued quotations and invoices freeze your business details at
                   the moment they are marked Sent.
                 </p>
-                <button
+                <InteractiveHoverButton
                   type="submit"
                   disabled={isSaving}
-                  className="rounded-lg bg-black px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200 disabled:opacity-60"
-                >
-                  {isSaving ? "Saving..." : "Save Business Profile"}
-                </button>
+                  text={isSaving ? "Saving..." : "Save Business Profile"}
+                  className="px-6 py-2.5 text-sm"
+                />
               </div>
             </form>
           </div>

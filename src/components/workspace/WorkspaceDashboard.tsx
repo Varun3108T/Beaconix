@@ -6,6 +6,10 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import ThemeToggle from "@/components/ThemeToggle";
 import CustomerCombobox from "@/components/CustomerCombobox";
+import {
+  InteractiveHoverButton,
+  InteractiveHoverLink,
+} from "@/components/ui/interactive-hover-button";
 
 type Customer = {
   id: string;
@@ -972,18 +976,16 @@ export default function WorkspaceDashboard() {
               Quick Create
             </p>
             <div className="space-y-1.5 px-1">
-              <Link
+              <InteractiveHoverLink
                 href="/quotations/new"
-                className="flex w-full items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-black transition hover:border-zinc-400 hover:bg-zinc-100 dark:border-neutral-800 dark:bg-neutral-950 dark:text-white dark:hover:border-neutral-600 dark:hover:bg-neutral-900"
-              >
-                + New Quotation
-              </Link>
-              <Link
+                text="New Quotation"
+                className="w-full px-3 py-1.5 text-xs"
+              />
+              <InteractiveHoverLink
                 href="/invoices/new"
-                className="flex w-full items-center justify-center rounded-lg bg-black px-3 py-1.5 text-xs font-medium text-white transition hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
-              >
-                + New Invoice
-              </Link>
+                text="New Invoice"
+                className="w-full px-3 py-1.5 text-xs"
+              />
             </div>
           </div>
         </div>
@@ -999,14 +1001,13 @@ export default function WorkspaceDashboard() {
           </Link>
           <div className="flex items-center justify-between gap-2 px-1">
             <ThemeToggle />
-            <button
+            <InteractiveHoverButton
               type="button"
               onClick={handleWorkspaceLogout}
               disabled={isLoggingOut}
-              className="flex-1 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-800 transition hover:border-zinc-400 hover:bg-zinc-50 disabled:opacity-50 dark:border-neutral-800 dark:bg-neutral-950 dark:text-zinc-200 dark:hover:border-neutral-600 dark:hover:bg-neutral-900"
-            >
-              {isLoggingOut ? "Logging out..." : "Log Out"}
-            </button>
+              text={isLoggingOut ? "Logging out..." : "Log Out"}
+              className="flex-1 px-3 py-1.5 text-xs"
+            />
           </div>
         </div>
       </aside>
@@ -1040,12 +1041,11 @@ export default function WorkspaceDashboard() {
             >
               Reports
             </Link>
-            <Link
+            <InteractiveHoverLink
               href="/invoices/new"
-              className="rounded-lg bg-black px-3 py-1.5 text-xs font-medium text-white transition hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
-            >
-              + Invoice
-            </Link>
+              text="New Invoice"
+              className="px-4 py-1.5 text-xs"
+            />
           </div>
         </header>
 
@@ -1063,20 +1063,18 @@ export default function WorkspaceDashboard() {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <button
+              <InteractiveHoverButton
                 type="button"
                 onClick={() => jumpToSection("customers", "workspace-customers")}
-                className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-800 transition hover:border-zinc-400 dark:border-neutral-800 dark:bg-neutral-950 dark:text-zinc-200 dark:hover:border-neutral-600"
-              >
-                + Add Customer
-              </button>
-              <button
+                text="Add Customer"
+                className="px-4 py-1.5 text-xs"
+              />
+              <InteractiveHoverButton
                 type="button"
                 onClick={() => jumpToSection("jobs", "job-form-card")}
-                className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-800 transition hover:border-zinc-400 dark:border-neutral-800 dark:bg-neutral-950 dark:text-zinc-200 dark:hover:border-neutral-600"
-              >
-                + Add Job
-              </button>
+                text="Add Job"
+                className="px-4 py-1.5 text-xs"
+              />
             </div>
           </div>
 
@@ -1250,19 +1248,20 @@ export default function WorkspaceDashboard() {
               />
 
               <div className="flex flex-wrap gap-2">
-                <button
+                <InteractiveHoverButton
                   type="submit"
                   disabled={isSavingCustomer}
-                  className="rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200 disabled:opacity-60"
-                >
-                  {isSavingCustomer
-                    ? editingCustomerId !== null
-                      ? "Updating..."
-                      : "Adding..."
-                    : editingCustomerId !== null
-                    ? "Update Customer"
-                    : "Add Customer"}
-                </button>
+                  text={
+                    isSavingCustomer
+                      ? editingCustomerId !== null
+                        ? "Updating..."
+                        : "Adding..."
+                      : editingCustomerId !== null
+                      ? "Update Customer"
+                      : "Add Customer"
+                  }
+                  className="px-5 py-2 text-sm"
+                />
 
                 {editingCustomerId !== null && (
                   <button

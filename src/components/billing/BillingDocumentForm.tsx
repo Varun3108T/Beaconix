@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import CustomerCombobox from "@/components/CustomerCombobox";
+import { InteractiveHoverButton } from "@/components/ui/interactive-hover-button";
 import {
   addDaysLocalDateString,
   calculateDocumentTotals,
@@ -749,17 +750,18 @@ export default function BillingDocumentForm({
         >
           Cancel
         </Link>
-        <button
+        <InteractiveHoverButton
           type="submit"
           disabled={isSaving || customers.length === 0}
-          className="rounded-lg bg-black px-5 py-2.5 text-sm font-semibold text-white hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200 disabled:opacity-60"
-        >
-          {isSaving
-            ? "Saving..."
-            : isEdit
-            ? `Save Draft ${label}`
-            : `Create Draft ${label}`}
-        </button>
+          text={
+            isSaving
+              ? "Saving..."
+              : isEdit
+              ? `Save Draft ${label}`
+              : `Create Draft ${label}`
+          }
+          className="px-6 py-2.5 text-sm"
+        />
       </div>
     </form>
   );

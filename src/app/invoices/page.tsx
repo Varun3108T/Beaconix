@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import AppHeader from "@/components/AppHeader";
+import { InteractiveHoverLink } from "@/components/ui/interactive-hover-button";
 import StatusBadge from "@/components/billing/StatusBadge";
 import {
   formatCurrency,
@@ -176,12 +177,11 @@ export default function InvoicesPage() {
             </p>
           </div>
 
-          <Link
+          <InteractiveHoverLink
             href="/invoices/new"
-            className="rounded-lg bg-black px-4 py-2.5 text-sm font-semibold text-white hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
-          >
-            + New Invoice
-          </Link>
+            text="New Invoice"
+            className="px-5 py-2.5 text-sm"
+          />
         </div>
 
         {/* Filters Bar */}

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import ThemeToggle from "@/components/ThemeToggle";
+import { InteractiveHoverButton } from "@/components/ui/interactive-hover-button";
 
 type AppHeaderProps = {
   userName?: string | null;
@@ -99,14 +100,13 @@ export default function AppHeader({ userName: propUserName }: AppHeaderProps) {
 
           <ThemeToggle />
 
-          <button
+          <InteractiveHoverButton
             type="button"
             onClick={handleLogout}
             disabled={isLoggingOut}
-            className="whitespace-nowrap rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-900 transition-colors hover:border-zinc-400 hover:bg-zinc-50 disabled:opacity-50 dark:border-neutral-800 dark:bg-neutral-950 dark:text-zinc-100 dark:hover:border-neutral-600 dark:hover:bg-neutral-900"
-          >
-            {isLoggingOut ? "Logging out..." : "Log Out"}
-          </button>
+            text={isLoggingOut ? "Logging out..." : "Log Out"}
+            className="px-4 py-1.5 text-xs"
+          />
         </div>
 
         <nav
