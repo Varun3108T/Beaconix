@@ -95,13 +95,9 @@ export default function SignupPage() {
 
       if (data.user && !data.session) {
         setIsConfirmationRequired(true);
-        setSuccessMessage(
-          "Registration successful! Please check your email inbox to confirm your account before logging in."
-        );
+        setSuccessMessage("Check your inbox to confirm your email.");
       } else {
-        setSuccessMessage(
-          "Account created successfully! You are now signed in."
-        );
+        setSuccessMessage("Account created. Opening workspace...");
       }
 
       setPassword("");
@@ -161,12 +157,16 @@ export default function SignupPage() {
         {successMessage && (
           <div
             role="status"
-            className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-sm text-emerald-700 dark:text-emerald-400"
+            className="flex items-center gap-2.5 rounded-md border border-border bg-muted/60 px-3.5 py-2.5 text-xs font-medium text-foreground"
           >
-            <p className="font-semibold">
-              {isConfirmationRequired ? "Check your email" : "Success!"}
-            </p>
-            <p className="mt-1">{successMessage}</p>
+            <span
+              aria-hidden="true"
+              className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-foreground"
+            />
+            <span>
+              {isConfirmationRequired ? "Verification sent — " : ""}
+              {successMessage}
+            </span>
           </div>
         )}
 
@@ -193,7 +193,7 @@ export default function SignupPage() {
               type="text"
               required
               autoComplete="name"
-              placeholder="Jane Doe"
+              placeholder="Your name"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               disabled={loading}
@@ -214,7 +214,7 @@ export default function SignupPage() {
               type="email"
               required
               autoComplete="email"
-              placeholder="you@example.com"
+              placeholder="name@company.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               disabled={loading}

@@ -44,9 +44,7 @@ export default function LoginPage() {
       if (error) {
         setErrorMessage(error.message);
       } else {
-        setSuccessMessage(
-          `Magic sign-in link sent to ${trimmedEmail}. Check your inbox to continue.`
-        );
+        setSuccessMessage(`Magic link sent to ${trimmedEmail}.`);
       }
     } catch {
       setErrorMessage("Unable to send magic link right now. Please try again.");
@@ -86,7 +84,7 @@ export default function LoginPage() {
         return;
       }
 
-      setSuccessMessage("Signed in successfully! Redirecting...");
+      setSuccessMessage("Signed in. Opening workspace...");
       router.push("/");
       router.refresh();
     } catch {
@@ -126,9 +124,13 @@ export default function LoginPage() {
         {successMessage && (
           <div
             role="status"
-            className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-sm text-emerald-700 dark:text-emerald-400"
+            className="flex items-center gap-2.5 rounded-md border border-border bg-muted/60 px-3.5 py-2.5 text-xs font-medium text-foreground"
           >
-            <p className="font-medium">{successMessage}</p>
+            <span
+              aria-hidden="true"
+              className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-foreground"
+            />
+            <span>{successMessage}</span>
           </div>
         )}
 
@@ -155,7 +157,7 @@ export default function LoginPage() {
               type="email"
               required
               autoComplete="email"
-              placeholder="you@example.com"
+              placeholder="name@company.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               disabled={loading}
