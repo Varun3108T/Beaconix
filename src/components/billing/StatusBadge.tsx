@@ -32,7 +32,7 @@ const STATUS_STYLES: Record<QuotationStatus | InvoiceStatus, string> = {
 export default function StatusBadge({ status }: StatusBadgeProps) {
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium tracking-wide ${
+      className={`inline-flex items-center whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-medium tracking-wide ${
         STATUS_STYLES[status] ?? STATUS_STYLES.Draft
       }`}
     >

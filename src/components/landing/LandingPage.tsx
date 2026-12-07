@@ -328,10 +328,22 @@ export default function LandingPage() {
                             </td>
                             <td className="px-3 py-2.5">
                               <span
-                                className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-medium ${pillToneClass(
+                                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[10px] font-medium tracking-wide ${pillToneClass(
                                   row.statusTone
                                 )}`}
                               >
+                                <span
+                                  aria-hidden="true"
+                                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                                    row.statusTone === "success"
+                                      ? "bg-emerald-500"
+                                      : row.statusTone === "warn"
+                                      ? "bg-amber-500"
+                                      : row.statusTone === "danger"
+                                      ? "bg-red-500"
+                                      : "bg-zinc-500 dark:bg-zinc-400"
+                                  }`}
+                                />
                                 {row.status}
                               </span>
                             </td>
