@@ -10,14 +10,20 @@
     "test": "tsc --strict --module commonjs --moduleResolution node --esModuleInterop --target es2022 --skipLibCheck --outDir .tmp-test tests/auth-security.test.ts tests/billing-payments.test.ts tests/reports-analytics.test.ts tests/business-profile.test.ts && node --test .tmp-test/tests/auth-security.test.js .tmp-test/tests/billing-payments.test.js .tmp-test/tests/reports-analytics.test.js .tmp-test/tests/business-profile.test.js && node -e \"require('fs').rmSync('.tmp-test',{recursive:true,force:true})\""
   },
   "dependencies": {
+    "@radix-ui/react-slot": "^1.5.1",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.2",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
     "decimal.js": "^10.6.0",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
+    "lucide-react": "^1.88.0",
+    "motion": "^15.0.1",
     "next": "16.4.6",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "^4",
