@@ -92,6 +92,16 @@ button:active:not(:disabled) {
   transform: scale(0.985);
 }
 
+/* Hide scrollbars while keeping touchpad/wheel scroll active */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 ::selection {
   background: #09090b;
   color: #ffffff;
