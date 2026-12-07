@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { motion } from "motion/react";
 import { createClient } from "@/lib/supabase/client";
 import ThemeToggle from "@/components/ThemeToggle";
 import CustomerCombobox from "@/components/CustomerCombobox";
@@ -10,6 +11,16 @@ import {
   InteractiveHoverButton,
   InteractiveHoverLink,
 } from "@/components/ui/interactive-hover-button";
+import EventCalendar01, {
+  type CalendarEvent,
+} from "@/components/ui/shadcn-studio-event-calendar-01";
+import DayDetailsDrawer, {
+  type DayDrawerJob,
+} from "@/components/workspace/DayDetailsDrawer";
+import ScrollStack, { ScrollStackItem } from "@/components/ui/ScrollStack";
+import { Button as ActionButton } from "@/components/ui/button-1";
+import { MiniCalendarDatePicker } from "@/components/ui/xevrion-mini-calendar";
+import { Pencil, RefreshCw, Trash2 } from "lucide-react";
 
 type Customer = {
   id: string;
@@ -110,35 +121,14 @@ function formatTimeDisplay(timeStr?: string | null): string {
   return `${formattedHours}:${formattedMinutes} ${ampm}`;
 }
 
-/**
- * Formats an ISO date string (YYYY-MM-DD) into a friendly date display string.
- */
-function formatDisplayDate(dateStr: string): string {
-  if (!dateStr) return "";
-  const parts = dateStr.split("-").map(Number);
-  if (parts.length < 3) return dateStr;
-  const [year, month, day] = parts;
-  const d = new Date(year, month - 1, day);
-  return d.toLocaleDateString("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
-
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const MONTH_NAMES = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December"
-];
-
 export default function WorkspaceDashboard() {
   const router = useRouter();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<
     "overview" | "customers" | "jobs" | "calendar"
   >("overview");
+  const isManualScrollingRef = useRef(false);
+  const manualScrollTimerRef = useRef<number | null>(null);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [userName, setUserName] = useState<string | null>(null);
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -171,11 +161,8 @@ export default function WorkspaceDashboard() {
     null
   );
   const [editingJobId, setEditingJobId] = useState<string | null>(null);
-
-  // Calendar states
-  const [calendarYear, setCalendarYear] = useState(() => new Date().getFullYear());
-  const [calendarMonth, setCalendarMonth] = useState(() => new Date().getMonth());
-  const [selectedCalendarDate, setSelectedCalendarDate] = useState(() => getTodayLocalDate());
+  const [selectedDrawerDate, setSelectedDrawerDate] = useState<Date | null>(null);
+  const [drawerUpdatingJobId, setDrawerUpdatingJobId] = useState<string | null>(null);
 
   // Customer loading and error states
   const [isLoadingCustomers, setIsLoadingCustomers] = useState(true);
@@ -241,82 +228,60 @@ export default function WorkspaceDashboard() {
     };
   }, [customers, jobs]);
 
-  // Group scheduled jobs by scheduled_date for the interactive calendar and daily agenda
-  const jobsByDate = useMemo(() => {
-    const map: Record<string, Job[]> = {};
+  // Map real scheduled/due Beaconix jobs into EventCalendar01 events
+  const calendarEvents = useMemo<CalendarEvent[]>(() => {
+    const list: CalendarEvent[] = [];
     for (const job of jobs) {
-      if (job.scheduledDate) {
-        const d = job.scheduledDate.trim();
-        if (!map[d]) {
-          map[d] = [];
+      const dateStr = (job.scheduledDate || job.dueDate || "").trim();
+      const parts = dateStr.split("-").map(Number);
+      if (parts.length < 3 || parts.some(Number.isNaN)) continue;
+      const [year, month, day] = parts;
+
+      const hasStartTime = Boolean(job.startTime && job.startTime.includes(":"));
+      let start: Date;
+      let end: Date;
+
+      if (hasStartTime) {
+        const [sh, sm] = job.startTime!.split(":").map(Number);
+        start = new Date(year, month - 1, day, sh || 0, sm || 0, 0);
+        if (job.endTime && job.endTime.includes(":")) {
+          const [eh, em] = job.endTime.split(":").map(Number);
+          end = new Date(year, month - 1, day, eh || 0, em || 0, 0);
+          if (end <= start) {
+            end = new Date(start.getTime() + 60 * 60 * 1000);
+          }
+        } else {
+          end = new Date(start.getTime() + 60 * 60 * 1000);
         }
-        map[d].push(job);
+      } else {
+        start = new Date(year, month - 1, day, 9, 0, 0);
+        end = new Date(year, month - 1, day, 10, 0, 0);
       }
-    }
 
-    // Sort jobs on each date by start_time ascending (nulls last)
-    for (const date in map) {
-      map[date].sort((a, b) => {
-        if (a.startTime && b.startTime) {
-          return a.startTime.localeCompare(b.startTime);
-        }
-        if (a.startTime) return -1;
-        if (b.startTime) return 1;
-        return a.title.localeCompare(b.title);
+      const isOverdue =
+        job.status !== "Completed" && Boolean(job.dueDate) && job.dueDate < analytics.todayStr;
+      const color: CalendarEvent["color"] =
+        job.status === "Completed"
+          ? "holiday"
+          : isOverdue
+          ? "personal"
+          : job.status === "In Progress"
+          ? "business"
+          : "family";
+
+      const customerLabel = job.customer?.name ? ` · ${job.customer.name}` : "";
+      list.push({
+        id: job.id,
+        title: `${job.title}${customerLabel}`,
+        description: `Status: ${job.status} · Due: ${job.dueDate}`,
+        start,
+        end,
+        allDay: !hasStartTime,
+        color,
       });
     }
-    return map;
-  }, [jobs]);
-
-  // Compute calendar cells for the active month view
-  const calendarGrid = useMemo(() => {
-    const firstDayOfWeek = new Date(calendarYear, calendarMonth, 1).getDay(); // 0 = Sun
-    const daysInCurrentMonth = new Date(calendarYear, calendarMonth + 1, 0).getDate();
-    const daysInPrevMonth = new Date(calendarYear, calendarMonth, 0).getDate();
-
-    const cells: Array<{
-      dateStr: string;
-      dayNum: number;
-      isCurrentMonth: boolean;
-    }> = [];
-
-    // Trailing days from previous month
-    for (let i = firstDayOfWeek - 1; i >= 0; i--) {
-      const day = daysInPrevMonth - i;
-      const prevDate = new Date(calendarYear, calendarMonth - 1, day);
-      cells.push({
-        dateStr: getLocalDateString(prevDate),
-        dayNum: day,
-        isCurrentMonth: false,
-      });
-    }
-
-    // Days in current month
-    for (let day = 1; day <= daysInCurrentMonth; day++) {
-      const currDate = new Date(calendarYear, calendarMonth, day);
-      cells.push({
-        dateStr: getLocalDateString(currDate),
-        dayNum: day,
-        isCurrentMonth: true,
-      });
-    }
-
-    // Leading days from next month to complete the grid rows
-    const remainder = cells.length % 7;
-    if (remainder > 0) {
-      const needed = 7 - remainder;
-      for (let day = 1; day <= needed; day++) {
-        const nextDate = new Date(calendarYear, calendarMonth + 1, day);
-        cells.push({
-          dateStr: getLocalDateString(nextDate),
-          dayNum: day,
-          isCurrentMonth: false,
-        });
-      }
-    }
-
-    return cells;
-  }, [calendarYear, calendarMonth]);
+    return list;
+  }, [jobs, analytics.todayStr]);
 
   const fetchCustomers = async () => {
     setIsLoadingCustomers(true);
@@ -772,32 +737,6 @@ export default function WorkspaceDashboard() {
     }
   };
 
-  // Calendar navigation handlers
-  const handlePrevMonth = () => {
-    if (calendarMonth === 0) {
-      setCalendarMonth(11);
-      setCalendarYear((y) => y - 1);
-    } else {
-      setCalendarMonth((m) => m - 1);
-    }
-  };
-
-  const handleNextMonth = () => {
-    if (calendarMonth === 11) {
-      setCalendarMonth(0);
-      setCalendarYear((y) => y + 1);
-    } else {
-      setCalendarMonth((m) => m + 1);
-    }
-  };
-
-  const handleTodayClick = () => {
-    const today = new Date();
-    setCalendarYear(today.getFullYear());
-    setCalendarMonth(today.getMonth());
-    setSelectedCalendarDate(getTodayLocalDate());
-  };
-
   // Select job for editing and scroll into view
   const handleSelectJobForEdit = (job: Job) => {
     setEditingJobId(job.id);
@@ -814,24 +753,102 @@ export default function WorkspaceDashboard() {
     formElement?.scrollIntoView({ behavior: "smooth" });
   };
 
-  // Prefill scheduled date from calendar and scroll to job form
-  const handleScheduleForDate = (dateStr: string) => {
-    setSelectedCalendarDate(dateStr);
+  // Jobs scheduled or due on the date currently open in DayDetailsDrawer
+  const selectedDrawerDateStr = selectedDrawerDate
+    ? getLocalDateString(selectedDrawerDate)
+    : null;
+
+  const selectedDrawerJobs = useMemo<DayDrawerJob[]>(() => {
+    if (!selectedDrawerDateStr) return [];
+    const matching = jobs.filter((job) => {
+      const sched = (job.scheduledDate || "").trim();
+      const due = (job.dueDate || "").trim();
+      return sched === selectedDrawerDateStr || (!sched && due === selectedDrawerDateStr) || due === selectedDrawerDateStr;
+    });
+
+    matching.sort((a, b) => {
+      if (a.startTime && b.startTime) return a.startTime.localeCompare(b.startTime);
+      if (a.startTime) return -1;
+      if (b.startTime) return 1;
+      return a.title.localeCompare(b.title);
+    });
+
+    return matching.map((job) => {
+      const cust =
+        job.customer ||
+        customers.find((c) => c.id === job.customerId) ||
+        null;
+      return {
+        id: job.id,
+        title: job.title,
+        customerId: job.customerId,
+        status: job.status,
+        dueDate: job.dueDate,
+        scheduledDate: job.scheduledDate,
+        startTime: job.startTime,
+        endTime: job.endTime,
+        customerName: cust?.name || "Unknown Customer",
+        customerPhone: cust?.phone || null,
+      };
+    });
+  }, [jobs, customers, selectedDrawerDateStr]);
+
+  // Quick toggle completion status directly inside DayDetailsDrawer
+  const handleDrawerToggleComplete = async (
+    jobId: string,
+    currentStatus: JobStatus
+  ) => {
+    const nextStatus: JobStatus =
+      currentStatus === "Completed" ? "In Progress" : "Completed";
+    setDrawerUpdatingJobId(jobId);
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase
+        .from("jobs")
+        .update({ status: nextStatus })
+        .eq("id", jobId)
+        .select("*, customers(id, name, phone)")
+        .single();
+
+      if (!error && data) {
+        const mapped = mapDbJobToJob(data as DbJob);
+        setJobs((prev) => prev.map((j) => (j.id === jobId ? mapped : j)));
+      }
+    } finally {
+      setDrawerUpdatingJobId(null);
+    }
+  };
+
+  // Click an event on EventCalendar01 to edit that job
+  const handleCalendarEventSelect = (event: CalendarEvent) => {
+    const matchedJob = jobs.find((j) => j.id === event.id);
+    if (matchedJob) {
+      handleSelectJobForEdit(matchedJob);
+    }
+  };
+
+  // Click any day or time slot on EventCalendar01 to schedule a new job
+  const handleCalendarEventCreate = (startTime: Date) => {
+    const dateStr = getLocalDateString(startTime);
+    const hours = String(startTime.getHours()).padStart(2, "0");
+    const mins = String(startTime.getMinutes()).padStart(2, "0");
+    const endDate = new Date(startTime.getTime() + 60 * 60 * 1000);
+    const endHours = String(endDate.getHours()).padStart(2, "0");
+    const endMins = String(endDate.getMinutes()).padStart(2, "0");
+
     setEditingJobId(null);
     setJobTitle("");
     setJobCustomerId("");
-    setJobDueDate("");
+    setJobDueDate(dateStr);
     setJobScheduledDate(dateStr);
-    setJobStartTime("");
-    setJobEndTime("");
+    setJobStartTime(`${hours}:${mins}`);
+    setJobEndTime(`${endHours}:${endMins}`);
     setJobStatus("Pending");
     setJobActionError(null);
 
     const formElement = document.getElementById("job-form-card");
     formElement?.scrollIntoView({ behavior: "smooth" });
   };
-
-  const selectedDateJobs = jobsByDate[selectedCalendarDate] || [];
 
   const handleWorkspaceLogout = async () => {
     setIsLoggingOut(true);
@@ -846,10 +863,99 @@ export default function WorkspaceDashboard() {
     }
   };
 
+  useEffect(() => {
+    let rafId = 0;
+
+    const updateActiveSectionFromScroll = () => {
+      rafId = 0;
+      if (isManualScrollingRef.current) return;
+
+      const customersEl = document.getElementById("workspace-customers");
+      const jobsEl = document.getElementById("job-form-card");
+      const calendarEl = document.getElementById("workspace-calendar");
+
+      const scrollY = window.scrollY;
+      const viewportHeight = window.innerHeight;
+      const docHeight = document.documentElement.scrollHeight;
+      const anchorOffset = 140;
+
+      // Near the bottom of the page -> Schedule Calendar
+      if (scrollY + viewportHeight >= docHeight - 60 && calendarEl) {
+        setActiveSection("calendar");
+        return;
+      }
+
+      const calendarTop = calendarEl
+        ? calendarEl.getBoundingClientRect().top + scrollY
+        : Infinity;
+      if (scrollY + anchorOffset >= calendarTop) {
+        setActiveSection("calendar");
+        return;
+      }
+
+      const customersTop = customersEl
+        ? customersEl.getBoundingClientRect().top + scrollY
+        : Infinity;
+      const jobsTop = jobsEl
+        ? jobsEl.getBoundingClientRect().top + scrollY
+        : Infinity;
+
+      const areStacked = Math.abs(jobsTop - customersTop) > 40;
+
+      if (areStacked) {
+        if (scrollY + anchorOffset >= jobsTop) {
+          setActiveSection("jobs");
+          return;
+        }
+        if (scrollY + anchorOffset >= customersTop) {
+          setActiveSection("customers");
+          return;
+        }
+      } else if (customersEl && scrollY + anchorOffset >= customersTop) {
+        // Side-by-side desktop grid: first half -> Customers, lower half -> Jobs & Pipeline
+        const gridHeight = Math.max(
+          customersEl.offsetHeight,
+          jobsEl?.offsetHeight ?? 0
+        );
+        const midpoint = customersTop + gridHeight * 0.45;
+        setActiveSection(scrollY + anchorOffset >= midpoint ? "jobs" : "customers");
+        return;
+      }
+
+      setActiveSection("overview");
+    };
+
+    const handleScroll = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(updateActiveSectionFromScroll);
+      }
+    };
+
+    updateActiveSectionFromScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("resize", handleScroll, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      if (manualScrollTimerRef.current !== null) {
+        window.clearTimeout(manualScrollTimerRef.current);
+      }
+      window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("resize", handleScroll);
+    };
+  }, []);
+
   const jumpToSection = (
     section: "overview" | "customers" | "jobs" | "calendar",
     elementId: string
   ) => {
+    isManualScrollingRef.current = true;
+    if (manualScrollTimerRef.current !== null) {
+      window.clearTimeout(manualScrollTimerRef.current);
+    }
+    manualScrollTimerRef.current = window.setTimeout(() => {
+      isManualScrollingRef.current = false;
+      manualScrollTimerRef.current = null;
+    }, 750);
     setActiveSection(section);
     setMobileSidebarOpen(false);
     const el = document.getElementById(elementId);
@@ -923,16 +1029,23 @@ export default function WorkspaceDashboard() {
                   key={item.id}
                   type="button"
                   onClick={() => jumpToSection(item.id, item.target)}
-                  className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-colors ${
+                  className={`relative flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-colors ${
                     activeSection === item.id
-                      ? "bg-black text-white dark:bg-white dark:text-black"
+                      ? "text-white dark:text-black"
                       : "text-zinc-600 hover:bg-zinc-100 hover:text-black dark:text-zinc-400 dark:hover:bg-neutral-900 dark:hover:text-white"
                   }`}
                 >
-                  <span>{item.label}</span>
+                  {activeSection === item.id && (
+                    <motion.span
+                      layoutId="workspace-sidebar-active-pill"
+                      transition={{ type: "spring", duration: 0.32, bounce: 0 }}
+                      className="absolute inset-0 rounded-lg bg-black dark:bg-white"
+                    />
+                  )}
+                  <span className="relative z-10">{item.label}</span>
                   {item.badge !== null && (
                     <span
-                      className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] tabular-nums ${
+                      className={`relative z-10 rounded-md px-1.5 py-0.5 font-mono text-[10px] tabular-nums ${
                         activeSection === item.id
                           ? "bg-white/20 text-white dark:bg-black/15 dark:text-black"
                           : "bg-zinc-100 text-zinc-500 dark:bg-neutral-900 dark:text-zinc-400"
@@ -1204,10 +1317,12 @@ export default function WorkspaceDashboard() {
         </div>
 
         {/* Main Dashboard 3-Column Grid */}
-        <div className="grid items-start gap-6 sm:grid-cols-2 lg:grid-cols-3">
-
+        <div className="grid items-start gap-6 sm:grid-cols-2 lg:grid-cols-[1.15fr_1.15fr_0.85fr]">
           {/* Customers Card */}
-          <div id="workspace-customers" className="saas-card scroll-mt-20 rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d]">
+          <div
+            id="workspace-customers"
+            className="saas-card scroll-mt-20 rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d]"
+          >
             <h3 className="mb-4 text-lg font-semibold">
               {editingCustomerId !== null
                 ? "Edit Customer"
@@ -1311,7 +1426,7 @@ export default function WorkspaceDashboard() {
                         setCustomerStatusFilter(pill.value);
                         setCustomerPage(1);
                       }}
-                      className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                      className={`whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
                         active
                           ? "bg-black dark:bg-white dark:text-black text-white"
                           : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-neutral-900 dark:text-slate-300 dark:hover:bg-neutral-800"
@@ -1376,76 +1491,101 @@ export default function WorkspaceDashboard() {
                 </p>
               ) : (
                 <>
-                  <div className="space-y-3">
-                    {paginatedCustomers.map((customer) => {
-                    const isDeletingThis = deletingCustomerId === customer.id;
-                    const isUpdatingThis = updatingStatusId === customer.id;
-                    const isBusy = isDeletingThis || isUpdatingThis || isSavingCustomer;
+                  <div className="h-[460px]">
+                    <ScrollStack
+                      innerClassName="px-1"
+                      itemDistance={28}
+                      itemStackDistance={12}
+                      stackPosition={10}
+                      itemScale={0.035}
+                      baseScale={0.86}
+                      dimAmount={0.18}
+                      holdDistance={60}
+                    >
+                      {paginatedCustomers.map((customer) => {
+                        const isDeletingThis = deletingCustomerId === customer.id;
+                        const isUpdatingThis = updatingStatusId === customer.id;
+                        const isBusy = isDeletingThis || isUpdatingThis || isSavingCustomer;
 
-                    return (
-                      <div
-                        key={customer.id}
-                        className="saas-card action-card rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-[#3f3f46] dark:bg-neutral-900"
-                      >
-                        {/* Name and Status */}
-                        <div className="flex items-center justify-between gap-2">
-                          <p className="font-semibold text-black dark:text-white">
-                            {customer.name}
-                          </p>
-
-                          <span
-                            className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                              customer.status === "Active"
-                                ? "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300"
-                                : "bg-zinc-100 text-zinc-600 dark:bg-slate-800 dark:text-slate-300"
-                            }`}
+                        return (
+                          <ScrollStackItem
+                            key={customer.id}
+                            itemClassName="saas-card action-card !h-auto min-h-[152px] flex flex-col justify-between !rounded-xl border border-zinc-200 !p-5 dark:border-[#3f3f46]"
                           >
-                            {customer.status}
-                          </span>
-                        </div>
+                            <div>
+                              {/* Name and Status */}
+                              <div className="flex items-start justify-between gap-3">
+                                <p className="font-semibold leading-snug text-black dark:text-white">
+                                  {customer.name}
+                                </p>
 
-                        {/* Phone */}
-                        <p className="mt-1 text-sm text-zinc-500 dark:text-slate-300">
-                          {customer.phone}
-                        </p>
+                                <span
+                                  className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold ${
+                                    customer.status === "Active"
+                                      ? "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300"
+                                      : "bg-zinc-100 text-zinc-600 dark:bg-slate-800 dark:text-slate-300"
+                                  }`}
+                                >
+                                  {customer.status}
+                                </span>
+                              </div>
 
-                        {/* Action Buttons */}
-                        <div className="card-actions mt-4 flex-wrap items-center">
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => {
-                              setEditingCustomerId(customer.id);
-                              setCustomerName(customer.name);
-                              setCustomerPhone(customer.phone);
-                              setCustomerActionError(null);
-                            }}
-                            className="rounded-lg bg-zinc-100 px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-200 disabled:opacity-60 dark:bg-[#3f3f46] dark:text-white dark:hover:bg-[#52525b]"
-                          >
-                            Edit
-                          </button>
+                              {/* Phone */}
+                              <p className="mt-1.5 text-sm text-zinc-500 dark:text-slate-300">
+                                {customer.phone}
+                              </p>
+                            </div>
 
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => handleStatusToggle(customer)}
-                            className="rounded-lg bg-zinc-100 px-3 py-2 text-sm font-medium text-black hover:bg-zinc-200 disabled:opacity-60 dark:bg-neutral-900 dark:text-zinc-100 dark:hover:bg-neutral-800"
-                          >
-                            {isUpdatingThis ? "Updating..." : "Change Status"}
-                          </button>
+                            {/* Action Buttons */}
+                            <div className="card-actions mt-4 flex items-center justify-between gap-2 border-t border-zinc-200/80 pt-3.5 dark:border-zinc-800">
+                              <div className="flex items-center gap-2">
+                                <ActionButton
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  disabled={isBusy}
+                                  onClick={() => {
+                                    setEditingCustomerId(customer.id);
+                                    setCustomerName(customer.name);
+                                    setCustomerPhone(customer.phone);
+                                    setCustomerActionError(null);
+                                  }}
+                                  className="h-8 border-zinc-200 bg-zinc-50 px-2.5 text-zinc-900 hover:bg-zinc-100 dark:border-zinc-700/80 dark:bg-zinc-800/80 dark:text-zinc-100 dark:hover:bg-zinc-700/80"
+                                >
+                                  <Pencil />
+                                  Edit
+                                </ActionButton>
 
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => handleCustomerDelete(customer)}
-                            className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-100 disabled:opacity-60 dark:bg-red-950 dark:text-red-300 dark:hover:bg-red-900"
-                          >
-                            {isDeletingThis ? "Deleting..." : "Delete"}
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
+                                <ActionButton
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  title="Change customer status"
+                                  disabled={isBusy}
+                                  onClick={() => handleStatusToggle(customer)}
+                                  className="h-8 border-zinc-200 bg-transparent px-2.5 text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700/80 dark:bg-transparent dark:text-zinc-200 dark:hover:bg-zinc-800"
+                                >
+                                  <RefreshCw className={isUpdatingThis ? "animate-spin" : undefined} />
+                                  {isUpdatingThis ? "Updating..." : "Status"}
+                                </ActionButton>
+                              </div>
+
+                              <ActionButton
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={isBusy}
+                                onClick={() => handleCustomerDelete(customer)}
+                                className="h-8 border-red-200/80 bg-red-50/60 px-2.5 text-red-600 hover:bg-red-100/80 hover:text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-400 dark:hover:bg-red-950/60 dark:hover:text-red-300"
+                              >
+                                <Trash2 />
+                                {isDeletingThis ? "Deleting..." : "Delete"}
+                              </ActionButton>
+                            </div>
+                          </ScrollStackItem>
+                        );
+                      })}
+                    </ScrollStack>
                   </div>
 
                   {filteredCustomers.length > DASHBOARD_PAGE_SIZE && (
@@ -1489,7 +1629,7 @@ export default function WorkspaceDashboard() {
           {/* Jobs Card */}
           <div
             id="job-form-card"
-            className="saas-card rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d]"
+            className="saas-card scroll-mt-20 rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d]"
           >
             <h3 className="mb-4 text-lg font-semibold">
               {editingJobId !== null ? "Edit Job" : "Add Job"}
@@ -1540,12 +1680,11 @@ export default function WorkspaceDashboard() {
                 <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                   Due Date *
                 </label>
-                <input
-                  type="date"
+                <MiniCalendarDatePicker
                   value={jobDueDate}
                   disabled={isSavingJob}
-                  onChange={(event) => setJobDueDate(event.target.value)}
-                  className="w-full rounded-lg border border-zinc-300 px-3 py-2 outline-none focus:border-black dark:focus:border-white focus:ring-2 focus:ring-black/10 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:[color-scheme:dark]"
+                  onChange={setJobDueDate}
+                  placeholder="Select due date"
                 />
               </div>
 
@@ -1575,12 +1714,13 @@ export default function WorkspaceDashboard() {
                     <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-slate-300">
                       Scheduled Date
                     </label>
-                    <input
-                      type="date"
+                    <MiniCalendarDatePicker
                       value={jobScheduledDate}
                       disabled={isSavingJob}
-                      onChange={(event) => setJobScheduledDate(event.target.value)}
-                      className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm outline-none focus:border-black dark:focus:border-white focus:ring-2 focus:ring-black/10 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:[color-scheme:dark]"
+                      onChange={setJobScheduledDate}
+                      placeholder="Select scheduled date"
+                      allowClear
+                      compact
                     />
                   </div>
 
@@ -1709,7 +1849,7 @@ export default function WorkspaceDashboard() {
                         setJobStatusFilter(pill.value);
                         setJobPage(1);
                       }}
-                      className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                      className={`whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
                         active
                           ? "bg-black dark:bg-white dark:text-black text-white"
                           : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-neutral-900 dark:text-slate-300 dark:hover:bg-neutral-800"
@@ -1773,108 +1913,137 @@ export default function WorkspaceDashboard() {
                 </p>
               ) : (
                 <>
-                  <div className="space-y-3">
-                    {paginatedJobs.map((job) => {
-                    const customerName =
-                      job.customer?.name ??
-                      customers.find((item) => item.id === job.customerId)?.name ??
-                      "Unknown customer";
-                    const isDeletingThis = deletingJobId === job.id;
-                    const isBusy = isDeletingThis || isSavingJob;
-                    const isOverdue =
-                      job.status !== "Completed" &&
-                      job.dueDate.trim() < analytics.todayStr;
-                    const isUpcoming =
-                      job.status !== "Completed" &&
-                      job.dueDate.trim() >= analytics.todayStr &&
-                      job.dueDate.trim() <= analytics.maxUpcomingStr;
+                  <div className="h-[490px]">
+                    <ScrollStack
+                      innerClassName="px-1"
+                      itemDistance={28}
+                      itemStackDistance={12}
+                      stackPosition={10}
+                      itemScale={0.035}
+                      baseScale={0.86}
+                      dimAmount={0.18}
+                      holdDistance={60}
+                    >
+                      {paginatedJobs.map((job) => {
+                        const customerName =
+                          job.customer?.name ??
+                          customers.find((item) => item.id === job.customerId)?.name ??
+                          "Unknown customer";
+                        const isDeletingThis = deletingJobId === job.id;
+                        const isBusy = isDeletingThis || isSavingJob;
+                        const isOverdue =
+                          job.status !== "Completed" &&
+                          job.dueDate.trim() < analytics.todayStr;
+                        const isUpcoming =
+                          job.status !== "Completed" &&
+                          job.dueDate.trim() >= analytics.todayStr &&
+                          job.dueDate.trim() <= analytics.maxUpcomingStr;
 
-                    return (
-                      <div
-                        key={job.id}
-                        className={`saas-card action-card rounded-xl border p-4 shadow-sm ${
-                          isOverdue
-                            ? "border-red-300 bg-white dark:border-red-900/60 dark:bg-neutral-900"
-                            : "border-zinc-200 bg-white dark:border-[#3f3f46] dark:bg-neutral-900"
-                        }`}
-                      >
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0 flex-1">
-                            <h5 className="truncate text-base font-semibold text-black dark:text-white">
-                              {job.title}
-                            </h5>
-                            {isOverdue && (
-                              <span className="mt-1 inline-flex items-center gap-1 rounded bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-700 dark:bg-red-950 dark:text-red-300">
-                                
-                                <span>Overdue</span>
-                              </span>
-                            )}
-                          </div>
-
-                          <span
-                            className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${
-                              job.status === "Pending"
-                                ? "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300"
-                                : job.status === "In Progress"
-                                ? "bg-zinc-200 text-black dark:bg-neutral-800 dark:text-white"
-                                : "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300"
+                        return (
+                          <ScrollStackItem
+                            key={job.id}
+                            itemClassName={`saas-card action-card !h-auto min-h-[172px] flex flex-col justify-between !rounded-xl border !p-5 ${
+                              isOverdue
+                                ? "border-red-300 dark:border-red-900/60"
+                                : "border-zinc-200 dark:border-[#3f3f46]"
                             }`}
                           >
-                            {job.status}
-                          </span>
-                        </div>
+                            <div>
+                              <div className="flex items-start justify-between gap-3">
+                              <div className="min-w-0 flex-1">
+                                <h5 className="truncate text-base font-semibold text-black dark:text-white">
+                                  {job.title}
+                                </h5>
+                                {isOverdue && (
+                                  <span className="mt-1 inline-flex items-center gap-1 rounded bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-700 dark:bg-red-950 dark:text-red-300">
+                                    <span>Overdue</span>
+                                  </span>
+                                )}
+                              </div>
 
-                        <p className="mt-2 text-sm text-zinc-600 dark:text-slate-300">
-                          Customer: {customerName}
-                        </p>
-
-                        <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400">
-                          <span>Due: {job.dueDate}</span>
-                          {isUpcoming && (
-                            <span className="rounded bg-zinc-200 px-1.5 py-0.5 text-xs font-medium text-black dark:bg-neutral-800 dark:text-white">
-                              {job.dueDate === analytics.todayStr
-                                ? "Due Today"
-                                : "Due Soon"}
-                            </span>
-                          )}
-                        </p>
-
-                        {/* Scheduled info badge if set */}
-                        {job.scheduledDate && (
-                          <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-md bg-zinc-100 px-2 py-1 text-xs font-medium text-black dark:bg-neutral-900/50 dark:text-zinc-100">
-                            <span>Scheduled:</span>
-                            <span>{job.scheduledDate}</span>
-                            {job.startTime && (
-                              <span>
-                                @ {formatTimeDisplay(job.startTime)}
-                                {job.endTime ? ` - ${formatTimeDisplay(job.endTime)}` : ""}
+                              <span
+                                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-medium tracking-wide ${
+                                  job.status === "Pending"
+                                    ? "border-amber-500/25 bg-amber-500/10 text-amber-800 dark:border-amber-500/30 dark:text-amber-400"
+                                    : job.status === "In Progress"
+                                    ? "border-zinc-300 bg-zinc-100 text-zinc-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-zinc-100"
+                                    : "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:border-emerald-500/30 dark:text-emerald-400"
+                                }`}
+                              >
+                                <span
+                                  aria-hidden="true"
+                                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                                    job.status === "Pending"
+                                      ? "bg-amber-500"
+                                      : job.status === "In Progress"
+                                      ? "bg-black dark:bg-white"
+                                      : "bg-emerald-500"
+                                  }`}
+                                />
+                                {job.status}
                               </span>
+                            </div>
+
+                            <p className="mt-2 text-sm text-zinc-600 dark:text-slate-300">
+                              Customer: {customerName}
+                            </p>
+
+                            <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400">
+                              <span>Due: {job.dueDate}</span>
+                              {isUpcoming && (
+                                <span className="rounded bg-zinc-200 px-1.5 py-0.5 text-xs font-medium text-black dark:bg-neutral-800 dark:text-white">
+                                  {job.dueDate === analytics.todayStr
+                                    ? "Due Today"
+                                    : "Due Soon"}
+                                </span>
+                              )}
+                            </p>
+
+                            {/* Scheduled info badge if set */}
+                            {job.scheduledDate && (
+                              <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-md bg-zinc-100 px-2 py-1 text-xs font-medium text-black dark:bg-neutral-900/50 dark:text-zinc-100">
+                                <span>Scheduled:</span>
+                                <span>{job.scheduledDate}</span>
+                                {job.startTime && (
+                                  <span>
+                                    @ {formatTimeDisplay(job.startTime)}
+                                    {job.endTime ? ` - ${formatTimeDisplay(job.endTime)}` : ""}
+                                  </span>
+                                )}
+                              </p>
                             )}
-                          </p>
-                        )}
 
-                        <div className="card-actions mt-4 flex-wrap items-center">
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => handleSelectJobForEdit(job)}
-                            className="rounded-lg bg-zinc-100 px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-200 disabled:opacity-60 dark:bg-[#3f3f46] dark:text-white dark:hover:bg-[#52525b]"
-                          >
-                            Edit
-                          </button>
+                            </div>
 
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => handleJobDelete(job)}
-                            className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-100 disabled:opacity-60 dark:bg-red-950 dark:text-red-300 dark:hover:bg-red-900"
-                          >
-                            {isDeletingThis ? "Deleting..." : "Delete"}
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
+                            <div className="card-actions mt-4 flex items-center justify-between gap-2 border-t border-zinc-200/80 pt-3.5 dark:border-zinc-800">
+                              <ActionButton
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={isBusy}
+                                onClick={() => handleSelectJobForEdit(job)}
+                                className="h-8 border-zinc-200 bg-zinc-50 px-2.5 text-zinc-900 hover:bg-zinc-100 dark:border-zinc-700/80 dark:bg-zinc-800/80 dark:text-zinc-100 dark:hover:bg-zinc-700/80"
+                              >
+                                <Pencil />
+                                Edit
+                              </ActionButton>
+
+                              <ActionButton
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={isBusy}
+                                onClick={() => handleJobDelete(job)}
+                                className="h-8 border-red-200/80 bg-red-50/60 px-2.5 text-red-600 hover:bg-red-100/80 hover:text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-400 dark:hover:bg-red-950/60 dark:hover:text-red-300"
+                              >
+                                <Trash2 />
+                                {isDeletingThis ? "Deleting..." : "Delete"}
+                              </ActionButton>
+                            </div>
+                          </ScrollStackItem>
+                        );
+                      })}
+                    </ScrollStack>
                   </div>
 
                   {filteredJobs.length > DASHBOARD_PAGE_SIZE && (
@@ -2146,306 +2315,63 @@ export default function WorkspaceDashboard() {
           </div>
         </div>
 
-        {/* Phase 6: Job Scheduling & Interactive Calendar Section */}
+        {/* Interactive Event Calendar (Month / Week / Day views) */}
         <section id="workspace-calendar" className="mt-12 scroll-mt-20">
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
             <div>
               <h3 className="text-2xl font-bold tracking-tight text-black dark:text-white">
-                Job Calendar & Daily Agenda
+                Job Schedule Calendar
               </h3>
               <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-                Interactive schedule for assigned and upcoming jobs. Click any day to view or schedule tasks.
+                Switch between Month (M), Week (W), and Day (D) views. Click any job to edit or any time slot to schedule.
               </p>
             </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleTodayClick}
-                className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:hover:bg-neutral-800"
-              >
-                Today
-              </button>
-              <div className="flex items-center rounded-lg border border-zinc-300 bg-white dark:border-neutral-700 dark:bg-neutral-900">
-                <button
-                  type="button"
-                  onClick={handlePrevMonth}
-                  aria-label="Previous month"
-                  className="px-3 py-1.5 text-sm font-bold text-zinc-700 hover:bg-zinc-100 dark:text-white dark:hover:bg-neutral-800"
-                >
-                  ‹
-                </button>
-                <span className="min-w-[130px] px-2 text-center text-sm font-semibold text-zinc-900 dark:text-white">
-                  {MONTH_NAMES[calendarMonth]} {calendarYear}
-                </span>
-                <button
-                  type="button"
-                  onClick={handleNextMonth}
-                  aria-label="Next month"
-                  className="px-3 py-1.5 text-sm font-bold text-zinc-700 hover:bg-zinc-100 dark:text-white dark:hover:bg-neutral-800"
-                >
-                  ›
-                </button>
-              </div>
+            <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-500 dark:text-zinc-400">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-amber-500" /> Pending
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-violet-500" /> In Progress
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-emerald-500" /> Completed
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-rose-500" /> Overdue
+              </span>
             </div>
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-12">
-            {/* Interactive Month Calendar (7 cols on lg, 8 on xl) */}
-            <div className="saas-card rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d] lg:col-span-7 xl:col-span-8">
-              {/* Weekday column headers */}
-              <div className="mb-2 grid grid-cols-7 gap-1 text-center text-xs font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-                {WEEKDAYS.map((day) => (
-                  <div key={day} className="py-1">
-                    {day}
-                  </div>
-                ))}
-              </div>
-
-              {/* Month day cells grid */}
-              <div className="grid grid-cols-7 gap-1">
-                {calendarGrid.map((cell) => {
-                  const cellJobs = jobsByDate[cell.dateStr] || [];
-                  const isToday = cell.dateStr === analytics.todayStr;
-                  const isSelected = cell.dateStr === selectedCalendarDate;
-
-                  return (
-                    <div
-                      key={cell.dateStr}
-                      role="button"
-                      tabIndex={0}
-                      aria-label={`${formatDisplayDate(cell.dateStr)}, ${cellJobs.length} scheduled ${cellJobs.length === 1 ? "job" : "jobs"}`}
-                      onClick={() => {
-                        setSelectedCalendarDate(cell.dateStr);
-                        // If cell is outside current month, auto-sync viewing month
-                        const [y, m] = cell.dateStr.split("-").map(Number);
-                        if (y !== calendarYear || m - 1 !== calendarMonth) {
-                          setCalendarYear(y);
-                          setCalendarMonth(m - 1);
-                        }
-                      }}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter" || event.key === " ") {
-                          event.preventDefault();
-                          setSelectedCalendarDate(cell.dateStr);
-                          const [y, m] = cell.dateStr.split("-").map(Number);
-                          if (y !== calendarYear || m - 1 !== calendarMonth) {
-                            setCalendarYear(y);
-                            setCalendarMonth(m - 1);
-                          }
-                        }
-                      }}
-                      className={`group relative flex min-h-[90px] flex-col rounded-lg border p-1.5 transition-all cursor-pointer ${
-                        isSelected
-                          ? "border-black dark:border-white ring-2 ring-black/15 dark:ring-white/20 bg-zinc-100/40 dark:bg-neutral-900/40"
-                          : cell.isCurrentMonth
-                          ? "border-zinc-200 bg-white hover:border-zinc-300 hover:bg-zinc-50/60 dark:border-[#2f2f35] dark:bg-[#0d0d0d] dark:hover:bg-[#202024]"
-                          : "border-slate-100 bg-zinc-50/50 text-zinc-400 dark:border-[#222226] dark:bg-[#121214] dark:text-zinc-600"
-                      }`}
-                    >
-                      {/* Day number & indicators */}
-                      <div className="flex items-center justify-between">
-                        <span
-                          className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${
-                            isToday
-                              ? "bg-black dark:bg-white dark:text-black text-white font-bold"
-                              : isSelected
-                              ? "font-bold text-zinc-900 dark:text-white"
-                              : cell.isCurrentMonth
-                              ? "text-zinc-700 dark:text-slate-200"
-                              : "text-zinc-400 dark:text-zinc-600"
-                          }`}
-                        >
-                          {cell.dayNum}
-                        </span>
-
-                        {cellJobs.length > 0 && (
-                          <span className="text-[10px] font-bold text-zinc-500 dark:text-zinc-400">
-                            {cellJobs.length} {cellJobs.length === 1 ? "job" : "jobs"}
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Job pills scheduled for this day */}
-                      <div className="mt-1 flex-1 space-y-1 overflow-hidden">
-                        {cellJobs.slice(0, 2).map((job) => (
-                          <button
-                            key={job.id}
-                            type="button"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              handleSelectJobForEdit(job);
-                            }}
-                            className={`w-full truncate rounded px-1.5 py-0.5 text-left text-[11px] font-medium transition-opacity hover:opacity-80 ${
-                              job.status === "Pending"
-                                ? "bg-red-100 text-red-800 dark:bg-red-950/90 dark:text-red-300"
-                                : job.status === "In Progress"
-                                ? "bg-zinc-200 text-black dark:bg-neutral-800 dark:text-white"
-                                : "bg-green-100 text-green-800 dark:bg-green-950/90 dark:text-green-300"
-                            }`}
-                            title={`${job.title} (${job.status})${job.startTime ? ` @ ${formatTimeDisplay(job.startTime)}` : ""}`}
-                          >
-                            {job.startTime ? `${job.startTime.slice(0, 5)} ` : ""}
-                            {job.title}
-                          </button>
-                        ))}
-
-                        {cellJobs.length > 2 && (
-                          <p className="px-1 text-[10px] font-medium text-zinc-500 dark:text-zinc-400">
-                            +{cellJobs.length - 2} more
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Calendar footer legend */}
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3 text-xs text-zinc-500 dark:border-[#2f2f35] dark:text-zinc-400">
-                <div className="flex items-center gap-4">
-                  <span className="flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-red-500" /> Pending
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-black dark:bg-white" /> In Progress
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-green-500" /> Completed
-                  </span>
-                </div>
-                <span>Click any day to view its agenda</span>
-              </div>
-            </div>
-
-            {/* Daily Agenda Side Panel (5 cols on lg, 4 on xl) */}
-            <div className="saas-card flex flex-col rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d] lg:col-span-5 xl:col-span-4">
-              <div className="mb-4 flex items-center justify-between border-b border-zinc-200 pb-3 dark:border-neutral-800">
-                <div>
-                  <h4 className="text-base font-bold text-black dark:text-white">
-                    Daily Agenda
-                  </h4>
-                  <p className="text-xs font-medium text-zinc-900 dark:text-white">
-                    {formatDisplayDate(selectedCalendarDate)}
-                    {selectedCalendarDate === analytics.todayStr && " (Today)"}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => handleScheduleForDate(selectedCalendarDate)}
-                  className="rounded-lg bg-black px-2.5 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
-                >
-                  + Add for Date
-                </button>
-              </div>
-
-              {/* Agenda items list */}
-              <div className="flex-1 space-y-3 overflow-y-auto">
-                {isLoadingJobs ? (
-                  <div className="space-y-3 py-4">
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                      Loading schedule...
-                    </p>
-                    <div className="animate-pulse space-y-2.5">
-                      <div className="h-20 w-full rounded-lg bg-zinc-200 dark:bg-neutral-900" />
-                      <div className="h-20 w-full rounded-lg bg-zinc-200 dark:bg-neutral-900" />
-                    </div>
-                  </div>
-                ) : jobFetchError ? (
-                  <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
-                    <p>{jobFetchError}</p>
-                    <button
-                      type="button"
-                      onClick={fetchJobs}
-                      className="mt-2 font-medium underline hover:no-underline"
-                    >
-                      Retry
-                    </button>
-                  </div>
-                ) : selectedDateJobs.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center py-10 text-center">
-                    
-                    <p className="mt-3 text-sm font-semibold text-zinc-900 dark:text-slate-200">
-                      No jobs scheduled
-                    </p>
-                    <p className="mt-1 max-w-[200px] text-xs text-zinc-500 dark:text-zinc-400">
-                      There are no jobs scheduled for this date.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => handleScheduleForDate(selectedCalendarDate)}
-                      className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-black dark:border-white bg-white px-3 py-1.5 text-xs font-semibold text-zinc-900 hover:bg-zinc-100 dark:bg-neutral-900 dark:text-white dark:hover:bg-[#323236]"
-                    >
-                      <span>+ Schedule a Job</span>
-                    </button>
-                  </div>
-                ) : (
-                  selectedDateJobs.map((job) => {
-                    const custName =
-                      job.customer?.name ??
-                      customers.find((c) => c.id === job.customerId)?.name ??
-                      "Unknown customer";
-
-                    return (
-                      <div
-                        key={job.id}
-                        className="rounded-lg border border-zinc-200 bg-zinc-50/70 p-3.5 transition-colors hover:border-zinc-300 dark:border-neutral-800 dark:bg-[#121212] dark:hover:border-[#3f3f46]"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <h5 className="font-semibold text-black dark:text-white">
-                            {job.title}
-                          </h5>
-
-                          <span
-                            className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                              job.status === "Pending"
-                                ? "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300"
-                                : job.status === "In Progress"
-                                ? "bg-zinc-200 text-black dark:bg-neutral-800 dark:text-white"
-                                : "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300"
-                            }`}
-                          >
-                            {job.status}
-                          </span>
-                        </div>
-
-                        <p className="mt-1 text-xs text-zinc-600 dark:text-slate-300">
-                          Customer: <span className="font-medium">{custName}</span>
-                        </p>
-
-                        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400">
-                          {job.startTime ? (
-                            <span className="font-mono font-medium text-zinc-700 dark:text-slate-300">
-                              {formatTimeDisplay(job.startTime)}
-                              {job.endTime ? ` – ${formatTimeDisplay(job.endTime)}` : ""}
-                            </span>
-                          ) : (
-                            <span className="text-zinc-400 dark:text-zinc-500">
-                              No specific time set
-                            </span>
-                          )}
-
-                          <span>Due: {job.dueDate}</span>
-                        </div>
-
-                        <div className="mt-3 flex items-center justify-end gap-2 border-t border-zinc-200/60 pt-2 dark:border-neutral-800/60">
-                          <button
-                            type="button"
-                            onClick={() => handleSelectJobForEdit(job)}
-                            className="rounded bg-zinc-200 px-2 py-1 text-xs font-medium text-zinc-700 hover:bg-slate-300 dark:bg-[#303036] dark:text-slate-200 dark:hover:bg-neutral-800"
-                          >
-                            Edit Job
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            </div>
-          </div>
+          <EventCalendar01
+            events={calendarEvents}
+            initialView="month"
+            onEventSelect={handleCalendarEventSelect}
+            onEventCreate={handleCalendarEventCreate}
+            onDateSelect={(date) => setSelectedDrawerDate(date)}
+          />
         </section>
+
+        {/* Smooth Slide-Over Day Details Drawer */}
+        <DayDetailsDrawer
+          selectedDate={selectedDrawerDate}
+          dateStr={selectedDrawerDateStr}
+          todayStr={analytics.todayStr}
+          jobs={selectedDrawerJobs}
+          onClose={() => setSelectedDrawerDate(null)}
+          onEditJob={(jobId) => {
+            const matched = jobs.find((j) => j.id === jobId);
+            setSelectedDrawerDate(null);
+            if (matched) handleSelectJobForEdit(matched);
+          }}
+          onScheduleNewJob={(date) => {
+            setSelectedDrawerDate(null);
+            const startTime = new Date(date);
+            startTime.setHours(9, 0, 0, 0);
+            handleCalendarEventCreate(startTime);
+          }}
+          onToggleComplete={handleDrawerToggleComplete}
+          updatingJobId={drawerUpdatingJobId}
+        />
       </main>
       </div>
     </div>
