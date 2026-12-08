@@ -2,9 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { motion, MotionConfig } from "motion/react";
 import ThemeToggle from "@/components/ThemeToggle";
+import { useTheme } from "@/components/ThemeProvider";
 import { InteractiveHoverLink } from "@/components/ui/interactive-hover-button";
 import { CardDeal, type DealCard } from "@/components/ui/card-deal";
+import BeamWordmarkFooter from "@/components/ui/beam-wordmark-footer";
 
 const MODULAR_FEATURES = [
   {
@@ -164,21 +167,18 @@ const PREVIEW_ROWS: Record<
   ],
 };
 
-function pillToneClass(tone: "neutral" | "success" | "warn" | "danger") {
-  switch (tone) {
-    case "success":
-      return "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400";
-    case "warn":
-      return "border-amber-500/25 bg-amber-500/10 text-amber-800 dark:text-amber-400";
-    case "danger":
-      return "border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400";
-    default:
-      return "border-zinc-300 bg-zinc-100 text-zinc-800 dark:border-neutral-700 dark:bg-neutral-900 dark:text-zinc-200";
-  }
+function pillToneClass(_tone: "neutral" | "success" | "warn" | "danger") {
+  void _tone;
+  return "text-zinc-900 dark:text-zinc-100";
 }
+
+const E_REVEAL = [0.16, 1, 0.3, 1] as const;
+const E_SOFT = [0.25, 0.8, 0.3, 1] as const;
 
 export default function LandingPage() {
   const [activeTab, setActiveTab] = useState<PreviewTab>("customers");
+  const { isDarkMode, isHydrated } = useTheme();
+  const useDarkFooter = isHydrated && isDarkMode;
 
   const tableHeaders: Record<PreviewTab, [string, string, string, string]> = {
     customers: ["Customer", "Phone", "Status", "Pipeline"],
@@ -187,93 +187,192 @@ export default function LandingPage() {
   };
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="min-h-screen bg-[#fafafa] text-black dark:bg-black dark:text-white">
       {/* Sticky Minimal Navbar */}
       <header className="sticky top-0 z-40 border-b border-zinc-200/80 bg-white/80 backdrop-blur-md dark:border-neutral-800/80 dark:bg-black/80">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-8">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2.5 text-base font-semibold tracking-tight text-black dark:text-white"
+          <motion.div
+            initial={{ opacity: 0, y: 9 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.62, delay: 0.46, ease: E_SOFT }}
           >
-            <span
-              aria-hidden="true"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-black text-xs font-bold tracking-tighter text-white dark:bg-white dark:text-black"
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2.5 text-base font-semibold tracking-tight text-black dark:text-white"
             >
-              B
-            </span>
-            <span>Beaconix</span>
-          </Link>
+              <span
+                aria-hidden="true"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-black text-xs font-bold tracking-tighter text-white dark:bg-white dark:text-black"
+              >
+                B
+              </span>
+              <span>Beaconix</span>
+            </Link>
+          </motion.div>
 
           <nav
             aria-label="Landing navigation"
             className="hidden items-center gap-7 text-sm font-medium text-zinc-600 md:flex dark:text-zinc-400"
           >
-            <a href="#workspace-preview" className="transition hover:text-black dark:hover:text-white">
-              Workspace
-            </a>
-            <a href="#features" className="transition hover:text-black dark:hover:text-white">
-              Features
-            </a>
-            <a href="#workflow" className="transition hover:text-black dark:hover:text-white">
-              Workflow
-            </a>
+            {[
+              { href: "#workspace-preview", label: "Workspace" },
+              { href: "#features", label: "Features" },
+              { href: "#workflow", label: "Workflow" },
+            ].map((item, idx) => (
+              <motion.a
+                key={item.href}
+                href={item.href}
+                initial={{ opacity: 0, y: 9 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: 0.55,
+                  delay: 0.54 + idx * 0.045,
+                  ease: E_SOFT,
+                }}
+                className="transition hover:text-black dark:hover:text-white"
+              >
+                {item.label}
+              </motion.a>
+            ))}
           </nav>
 
           <div className="flex items-center gap-2.5">
-            <ThemeToggle />
-            <InteractiveHoverLink
-              href="/login"
-              text="Log in"
-              className="px-4 py-1.5 text-xs"
-            />
-            <InteractiveHoverLink
-              href="/signup"
-              text="Start for free"
-              className="px-4 py-1.5 text-xs"
-            />
+            <motion.div
+              initial={{ opacity: 0, y: 8, scale: 0.972 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.55, delay: 0.66, ease: E_SOFT }}
+            >
+              <ThemeToggle />
+            </motion.div>
+            <motion.div
+              initial={{ opacity: 0, y: 8, scale: 0.972 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.55, delay: 0.68, ease: E_SOFT }}
+            >
+              <InteractiveHoverLink
+                href="/login"
+                text="Log in"
+                className="px-4 py-1.5 text-xs"
+              />
+            </motion.div>
+            <motion.div
+              initial={{ opacity: 0, y: 8, scale: 0.972 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.55, delay: 0.73, ease: E_SOFT }}
+            >
+              <InteractiveHoverLink
+                href="/signup"
+                text="Start for free"
+                className="px-4 py-1.5 text-xs"
+              />
+            </motion.div>
           </div>
         </div>
       </header>
 
       {/* Hero Section */}
       <section className="mono-grid-bg relative overflow-hidden border-b border-zinc-200/80 dark:border-neutral-800/80">
-        <div className="mx-auto max-w-6xl px-4 pt-16 pb-20 sm:px-8 sm:pt-24 sm:pb-28">
+        {/* Subtle monochrome ambient breathing glow */}
+        <motion.div
+          aria-hidden="true"
+          animate={{ opacity: [0.45, 0.75, 0.45], scale: [0.98, 1.03, 0.98] }}
+          transition={{ duration: 9, repeat: Infinity, ease: "easeInOut" }}
+          className="pointer-events-none absolute -top-32 left-1/2 h-[420px] w-[760px] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.06)_0%,transparent_70%)] blur-2xl dark:bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.07)_0%,transparent_70%)]"
+        />
+
+        <div className="relative mx-auto max-w-6xl px-4 pt-16 pb-20 sm:px-8 sm:pt-24 sm:pb-28">
           <div className="mx-auto max-w-3xl text-center">
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-zinc-600 shadow-2xs dark:border-neutral-800 dark:bg-neutral-950 dark:text-zinc-400">
+            <motion.div
+              initial={{ opacity: 0, y: 8, scale: 0.972 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.65, delay: 0.06, ease: E_REVEAL }}
+              className="mb-6 inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-zinc-600 shadow-2xs dark:border-neutral-800 dark:bg-neutral-950 dark:text-zinc-400"
+            >
               <span className="h-1.5 w-1.5 rounded-full bg-black dark:bg-white" />
               CRM · Scheduling · Billing · Analytics
-            </div>
+            </motion.div>
 
+            {/* Behaviour A: Masked line rise (the signature move) */}
             <h1 className="text-4xl font-semibold tracking-[-0.03em] text-black sm:text-6xl sm:leading-[1.06] dark:text-white">
-              One calm workspace for your entire business motion.
+              <span className="block overflow-hidden pt-[0.12em] -mt-[0.12em] pb-[0.06em]">
+                <motion.span
+                  className="block will-change-transform"
+                  initial={{ y: "105%" }}
+                  animate={{ y: "0%" }}
+                  transition={{ duration: 1.05, delay: 0.12, ease: E_REVEAL }}
+                >
+                  One calm workspace for
+                </motion.span>
+              </span>
+              <span className="block overflow-hidden pt-[0.12em] -mt-[0.12em] pb-[0.08em]">
+                <motion.span
+                  className="block will-change-transform"
+                  initial={{ y: "105%" }}
+                  animate={{ y: "0%" }}
+                  transition={{ duration: 1.05, delay: 0.22, ease: E_REVEAL }}
+                >
+                  your entire business motion.
+                </motion.span>
+              </span>
             </h1>
 
-            <p className="mx-auto mt-6 max-w-2xl text-base leading-7 text-zinc-600 sm:text-lg dark:text-zinc-400">
+            {/* Behaviour B: Lift + focus pull (blur settling to 0) */}
+            <motion.p
+              initial={{ opacity: 0, y: 14, filter: "blur(4px)" }}
+              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+              transition={{ duration: 0.85, delay: 0.58, ease: E_REVEAL }}
+              className="mx-auto mt-6 max-w-2xl text-base leading-7 text-zinc-600 will-change-transform sm:text-lg dark:text-zinc-400"
+            >
               Manage customers, schedule jobs, convert quotations into GST-ready
               invoices, record partial payments, and export financial reports —
               all with spreadsheet speed and zero clutter.
-            </p>
+            </motion.p>
 
+            {/* Behaviour C: Settle (rise + small scale) */}
             <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
-              <InteractiveHoverLink
-                href="/signup"
-                text="Start for free"
-                className="px-7 py-3 text-sm"
-              />
-              <InteractiveHoverLink
-                href="/login"
-                text="Log in to workspace"
-                className="px-7 py-3 text-sm"
-              />
+              <motion.div
+                initial={{ opacity: 0, y: 8, scale: 0.972 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ duration: 0.7, delay: 0.9, ease: E_REVEAL }}
+              >
+                <InteractiveHoverLink
+                  href="/signup"
+                  text="Start for free"
+                  className="px-7 py-3 text-sm"
+                />
+              </motion.div>
+              <motion.div
+                initial={{ opacity: 0, y: 8, scale: 0.972 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ duration: 0.7, delay: 0.97, ease: E_REVEAL }}
+              >
+                <InteractiveHoverLink
+                  href="/login"
+                  text="Log in to workspace"
+                  className="px-7 py-3 text-sm"
+                />
+              </motion.div>
             </div>
 
-            <p className="mt-4 text-xs text-zinc-500 dark:text-zinc-500">
+            <motion.p
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.65, delay: 1.04, ease: E_SOFT }}
+              className="mt-4 text-xs text-zinc-500 dark:text-zinc-500"
+            >
               Multi-tenant isolated workspace · Branded PDF exports · Multi-currency ready
-            </p>
+            </motion.p>
           </div>
 
           {/* Interactive Folk-Style Workspace Preview Frame */}
-          <div id="workspace-preview" className="mt-14 sm:mt-16">
+          <motion.div
+            id="workspace-preview"
+            initial={{ opacity: 0, y: 22, scale: 0.985 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.95, delay: 1.08, ease: E_REVEAL }}
+            className="mt-14 sm:mt-16"
+          >
             <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl shadow-black/5 dark:border-neutral-800 dark:bg-[#0b0b0b] dark:shadow-black/60">
               {/* Mock Browser Chrome */}
               <div className="flex items-center justify-between border-b border-zinc-200 bg-zinc-50/80 px-4 py-2.5 dark:border-neutral-800 dark:bg-[#111111]">
@@ -383,7 +482,7 @@ export default function LandingPage() {
                             </td>
                             <td className="px-3 py-2.5">
                               <span
-                                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[10px] font-medium tracking-wide ${pillToneClass(
+                                className={`inline-flex items-center gap-1.5 whitespace-nowrap text-[11px] font-medium tracking-wide ${pillToneClass(
                                   row.statusTone
                                 )}`}
                               >
@@ -455,7 +554,7 @@ export default function LandingPage() {
                 </aside>
               </div>
             </div>
-          </div>
+          </motion.div>
         </div>
       </section>
 
@@ -580,37 +679,70 @@ export default function LandingPage() {
             <InteractiveHoverLink
               href="/signup"
               text="Create free account"
-              className="border-zinc-700 bg-zinc-950 px-7 py-3 text-sm text-white"
+              className="border-zinc-700 bg-zinc-950 px-7 py-3 text-sm text-white [--primary:#ffffff] [--primary-foreground:#09090b]"
             />
             <InteractiveHoverLink
               href="/login"
               text="Sign in"
-              className="border-zinc-700 bg-zinc-950 px-7 py-3 text-sm text-white"
+              className="border-zinc-700 bg-zinc-950 px-7 py-3 text-sm text-white [--primary:#ffffff] [--primary-foreground:#09090b]"
             />
           </div>
         </div>
       </section>
 
-      {/* Minimal Footer */}
-      <footer className="border-t border-zinc-200 py-8 dark:border-neutral-800">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 text-xs text-zinc-500 sm:px-8">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-black text-[10px] font-bold text-white dark:bg-white dark:text-black">
-              B
-            </span>
-            <span className="font-medium text-black dark:text-white">Beaconix</span>
-            <span>· Grow with clarity.</span>
-          </div>
-          <div className="flex items-center gap-5">
-            <Link href="/login" className="hover:text-black dark:hover:text-white">
-              Log in
-            </Link>
-            <Link href="/signup" className="hover:text-black dark:hover:text-white">
-              Sign up
-            </Link>
-          </div>
-        </div>
-      </footer>
+      {/* Beam Wordmark Footer */}
+      <BeamWordmarkFooter
+        brand="Beaconix"
+        wordmark="Beaconix"
+        company="Beaconix"
+        year={2026}
+        background={useDarkFooter ? "#050507" : "#fafafa"}
+        ink={useDarkFooter ? "#fafafa" : "#09090b"}
+        muted={useDarkFooter ? "#a1a1aa" : "#52525b"}
+        accent={useDarkFooter ? "#e4e4e7" : "#18181b"}
+        wordTop={useDarkFooter ? "#3f3f46" : "#d4d4d8"}
+        wordFoot={useDarkFooter ? "#09090b" : "#f4f4f5"}
+        socials={[
+          {
+            label: "GitHub",
+            href: "https://github.com/Varun3108T/Beaconix",
+            icon: "github",
+          },
+          { label: "X", href: "#", icon: "x" },
+          { label: "LinkedIn", href: "#", icon: "linkedin" },
+        ]}
+        credits={[
+          {
+            lead: "CRM, scheduling & GST-ready billing — ",
+            label: "Grow with clarity.",
+          },
+          {
+            lead: "Multi-tenant workspace for ",
+            label: "calm business operations",
+          },
+        ]}
+        columns={[
+          {
+            title: "Product",
+            links: [
+              { label: "Workspace", href: "#workspace-preview" },
+              { label: "Features", href: "#features" },
+              { label: "Workflow", href: "#workflow" },
+              { label: "Start for free", href: "/signup" },
+            ],
+          },
+          {
+            title: "Account",
+            links: [
+              { label: "Log in", href: "/login" },
+              { label: "Sign up", href: "/signup" },
+              { label: "Reports", href: "/reports" },
+              { label: "Business Settings", href: "/settings/business" },
+            ],
+          },
+        ]}
+      />
     </div>
+    </MotionConfig>
   );
 }
