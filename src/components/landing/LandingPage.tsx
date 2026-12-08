@@ -4,6 +4,61 @@ import { useState } from "react";
 import Link from "next/link";
 import ThemeToggle from "@/components/ThemeToggle";
 import { InteractiveHoverLink } from "@/components/ui/interactive-hover-button";
+import { CardDeal, type DealCard } from "@/components/ui/card-deal";
+
+const MODULAR_FEATURES = [
+  {
+    tag: "01 · CRM",
+    title: "Customers & Job Pipelines",
+    desc: "Track active customers, assign jobs with due dates, filter by status, and monitor real-time completion rates.",
+  },
+  {
+    tag: "02 · Scheduling",
+    title: "Visual Job Calendar",
+    desc: "Plan daily and monthly fieldwork on an interactive calendar with clear overdue alerts and time slots.",
+  },
+  {
+    tag: "03 · Billing",
+    title: "Quotations → Invoices",
+    desc: "Build itemized quotes with decimal-exact discounts and taxes, then convert accepted quotes into invoices atomically.",
+  },
+  {
+    tag: "04 · Receivables",
+    title: "Partial Payments & Receipts",
+    desc: "Record partial or full payments, reverse mistakes with audit trails, and generate historical payment receipt PDFs.",
+  },
+  {
+    tag: "05 · Analytics",
+    title: "Multi-Currency Reports",
+    desc: "Track revenue, receivables aging buckets, and customer performance with strict currency isolation and CSV/PDF exports.",
+  },
+  {
+    tag: "06 · Identity",
+    title: "Branded PDFs & Snapshots",
+    desc: "Configure your logo, GSTIN, default currency, and payment instructions. Issued documents freeze their snapshot forever.",
+  },
+] as const;
+
+const MODULAR_DEAL_CARDS: DealCard[] = MODULAR_FEATURES.map((item) => ({
+  label: `${item.tag} — ${item.title}: ${item.desc}`,
+  content: (
+    <div className="h-full w-full rounded-[inherit] border border-zinc-800 bg-[var(--deal-bg,#09090b)] text-[var(--deal-ink,#fafafa)] [container-type:size] dark:border-neutral-800 dark:bg-[var(--deal-bg,#0d0d0d)] dark:text-[var(--deal-ink,#fafafa)]">
+      <div className="flex h-full flex-col justify-between p-[7.5cqw]">
+        <div>
+          <p className="font-mono text-[3.3cqw] font-medium uppercase tracking-[0.18em] text-[var(--deal-mute,#a1a1aa)]">
+            {item.tag}
+          </p>
+          <h3 className="mt-[3.5cqw] text-[5.4cqw] font-semibold leading-[1.2] tracking-[-0.025em]">
+            {item.title}
+          </h3>
+        </div>
+        <p className="text-[3.85cqw] leading-[1.5] text-[var(--deal-mute,#d4d4d8)] dark:text-[var(--deal-mute,#a1a1aa)]">
+          {item.desc}
+        </p>
+      </div>
+    </div>
+  ),
+}));
 
 type PreviewTab = "customers" | "jobs" | "invoices";
 
@@ -404,67 +459,60 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Modular Bento Features Section */}
-      <section id="features" className="mx-auto max-w-6xl px-4 py-20 sm:px-8 sm:py-24">
-        <div className="max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500 dark:text-zinc-400">
-            Modular by design
-          </p>
-          <h2 className="mt-2 text-3xl font-semibold tracking-tight text-black sm:text-4xl dark:text-white">
-            Everything you need to run operations — nothing you don&apos;t.
-          </h2>
+      {/* Modular Bento Features Section — ReactHive CardDeal */}
+      <CardDeal
+        id="features"
+        cards={MODULAR_DEAL_CARDS}
+        columns={3}
+        aspect={0.78}
+        radius={20}
+        length={3.4}
+        tint="var(--card-deal-tint)"
+        tintInk="var(--card-deal-tint-ink)"
+        shade="var(--card-deal-shade)"
+        curl={95}
+        headroom={0.14}
+        footroom={0.1}
+        className="scroll-mt-14 [--card-deal-shade:#d4d4d8] [--card-deal-tint:#e4e4e7] [--card-deal-tint-ink:#09090b] dark:[--card-deal-shade:#09090b] dark:[--card-deal-tint:#27272a] dark:[--card-deal-tint-ink:#fafafa]"
+      >
+        {/* Atmospheric monochrome stage (light in white theme, dark in dark theme) */}
+        <div className="absolute inset-0 bg-[#fafafa] dark:bg-[#070709]" />
+        <div
+          className="absolute inset-x-[-20%] bottom-0 h-[110svh]"
+          style={{
+            opacity: "calc(0.12 + var(--form) * 0.88)",
+            translate: "0 calc((1 - var(--form)) * 18svh)",
+          }}
+        >
+          <div className="absolute inset-0 bg-[radial-gradient(55%_62%_at_50%_100%,rgba(9,9,11,0.14)_0%,rgba(63,63,70,0.09)_26%,rgba(161,161,170,0.08)_50%,transparent_94%)] dark:bg-[radial-gradient(55%_62%_at_50%_100%,rgba(255,255,255,0.22)_0%,rgba(161,161,170,0.16)_24%,rgba(63,63,70,0.18)_48%,rgba(24,24,27,0.35)_74%,transparent_96%)]" />
         </div>
+        <div
+          className="absolute inset-x-0 bottom-0 h-[22svh] bg-gradient-to-b from-transparent via-white/70 to-white dark:via-black/40 dark:to-[#080808]"
+          style={{ opacity: "clamp(0, (var(--form) - 0.65) * 2.8, 1)" }}
+        />
 
-        <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {[
-            {
-              tag: "01 · CRM",
-              title: "Customers & Job Pipelines",
-              desc: "Track active customers, assign jobs with due dates, filter by status, and monitor real-time completion rates.",
-            },
-            {
-              tag: "02 · Scheduling",
-              title: "Visual Job Calendar",
-              desc: "Plan daily and monthly fieldwork on an interactive calendar with clear overdue alerts and time slots.",
-            },
-            {
-              tag: "03 · Billing",
-              title: "Quotations → Invoices",
-              desc: "Build itemized quotes with decimal-exact discounts and taxes, then convert accepted quotes into invoices atomically.",
-            },
-            {
-              tag: "04 · Receivables",
-              title: "Partial Payments & Receipts",
-              desc: "Record partial or full payments, reverse mistakes with audit trails, and generate historical payment receipt PDFs.",
-            },
-            {
-              tag: "05 · Analytics",
-              title: "Multi-Currency Reports",
-              desc: "Track revenue, receivables aging buckets, and customer performance with strict currency isolation and CSV/PDF exports.",
-            },
-            {
-              tag: "06 · Identity",
-              title: "Branded PDFs & Snapshots",
-              desc: "Configure your logo, GSTIN, default currency, and payment instructions. Issued documents freeze their snapshot forever.",
-            },
-          ].map((item) => (
-            <div
-              key={item.title}
-              className="saas-card rounded-2xl border border-zinc-200 bg-white p-6 dark:border-neutral-800 dark:bg-[#0d0d0d]"
-            >
-              <p className="font-mono text-[11px] font-medium uppercase tracking-widest text-zinc-400">
-                {item.tag}
-              </p>
-              <h3 className="mt-3 text-base font-semibold tracking-tight text-black dark:text-white">
-                {item.title}
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-                {item.desc}
-              </p>
-            </div>
-          ))}
+        {/* Intro headline that lifts, blurs, and fades as the first card deals in */}
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-4 pb-[6svh] text-center sm:px-8">
+          <div
+            className="max-w-3xl"
+            style={{
+              opacity: "clamp(0, 1 - (var(--p) - 0.01) * 11, 1)",
+              translate: "0 calc(clamp(0, var(--p) - 0.01, 0.1) * -60svh)",
+              filter: "blur(calc(clamp(0, var(--p) - 0.01, 0.1) * 60px))",
+            }}
+          >
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-zinc-500 dark:text-zinc-400">
+              Modular by design
+            </p>
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-balance text-black sm:text-5xl dark:text-white">
+              Everything you need to run operations — nothing you don&apos;t.
+            </h2>
+            <p className="mt-4 text-xs font-medium tracking-wide text-zinc-500 dark:text-zinc-400">
+              Scroll to deal the modules
+            </p>
+          </div>
         </div>
-      </section>
+      </CardDeal>
 
       {/* 3-Step Workflow Strip */}
       <section
