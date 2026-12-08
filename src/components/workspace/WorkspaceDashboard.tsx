@@ -1148,6 +1148,7 @@ export default function WorkspaceDashboard() {
           </div>
 
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <Link
               href="/reports"
               className="hidden rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition hover:border-zinc-400 hover:text-black sm:inline-flex dark:border-neutral-800 dark:bg-neutral-950 dark:text-zinc-300 dark:hover:border-neutral-600 dark:hover:text-white"
@@ -1519,13 +1520,15 @@ export default function WorkspaceDashboard() {
                                   {customer.name}
                                 </p>
 
-                                <span
-                                  className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold ${
-                                    customer.status === "Active"
-                                      ? "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300"
-                                      : "bg-zinc-100 text-zinc-600 dark:bg-slate-800 dark:text-slate-300"
-                                  }`}
-                                >
+                                <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-medium text-zinc-900 dark:text-zinc-100">
+                                  <span
+                                    aria-hidden="true"
+                                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                                      customer.status === "Active"
+                                        ? "bg-emerald-500"
+                                        : "bg-zinc-400 dark:bg-zinc-500"
+                                    }`}
+                                  />
                                   {customer.status}
                                 </span>
                               </div>
@@ -1955,21 +1958,17 @@ export default function WorkspaceDashboard() {
                                   {job.title}
                                 </h5>
                                 {isOverdue && (
-                                  <span className="mt-1 inline-flex items-center gap-1 rounded bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-700 dark:bg-red-950 dark:text-red-300">
+                                  <span className="mt-1 inline-flex items-center gap-1.5 whitespace-nowrap text-[11px] font-medium text-zinc-900 dark:text-zinc-100">
+                                    <span
+                                      aria-hidden="true"
+                                      className="h-1.5 w-1.5 shrink-0 rounded-full bg-red-500"
+                                    />
                                     <span>Overdue</span>
                                   </span>
                                 )}
                               </div>
 
-                              <span
-                                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-medium tracking-wide ${
-                                  job.status === "Pending"
-                                    ? "border-amber-500/25 bg-amber-500/10 text-amber-800 dark:border-amber-500/30 dark:text-amber-400"
-                                    : job.status === "In Progress"
-                                    ? "border-zinc-300 bg-zinc-100 text-zinc-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-zinc-100"
-                                    : "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:border-emerald-500/30 dark:text-emerald-400"
-                                }`}
-                              >
+                              <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-medium tracking-wide text-zinc-900 dark:text-zinc-100">
                                 <span
                                   aria-hidden="true"
                                   className={`h-1.5 w-1.5 shrink-0 rounded-full ${

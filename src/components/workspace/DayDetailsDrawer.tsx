@@ -233,22 +233,18 @@ export default function DayDetailsDrawer({
                                 {timeRange}
                               </span>
                               {isOverdue && (
-                                <span className="inline-flex items-center whitespace-nowrap rounded-full border border-red-500/25 bg-red-500/10 px-2 py-0.5 text-[10px] font-medium text-red-700 dark:text-red-400">
+                                <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[11px] font-medium text-zinc-900 dark:text-zinc-100">
+                                  <span
+                                    aria-hidden="true"
+                                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-red-500"
+                                  />
                                   Overdue
                                 </span>
                               )}
                             </div>
                           </div>
 
-                          <span
-                            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[10px] font-medium tracking-wide ${
-                              job.status === "Pending"
-                                ? "border-amber-500/25 bg-amber-500/10 text-amber-800 dark:border-amber-500/30 dark:text-amber-400"
-                                : job.status === "In Progress"
-                                ? "border-zinc-300 bg-zinc-100 text-zinc-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-zinc-100"
-                                : "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:border-emerald-500/30 dark:text-emerald-400"
-                            }`}
-                          >
+                          <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[11px] font-medium tracking-wide text-zinc-900 dark:text-zinc-100">
                             <span
                               aria-hidden="true"
                               className={`h-1.5 w-1.5 shrink-0 rounded-full ${

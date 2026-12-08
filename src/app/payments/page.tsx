@@ -628,13 +628,15 @@ export default function PaymentsPage() {
                           {formatCurrency(payment.amount, currency)}
                         </td>
                         <td className="px-4 py-3">
-                          <span
-                            className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                              payment.status === "Completed"
-                                ? "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300"
-                                : "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300"
-                            }`}
-                          >
+                          <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium text-zinc-900 dark:text-zinc-100">
+                            <span
+                              aria-hidden="true"
+                              className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                                payment.status === "Completed"
+                                  ? "bg-emerald-500"
+                                  : "bg-red-500"
+                              }`}
+                            />
                             {payment.status}
                           </span>
                           {payment.status === "Reversed" && payment.reversal_reason && (
