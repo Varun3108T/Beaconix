@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { Button } from "@/components/ui/button";
 
 type OAuthProvider = "google" | "github";
 
@@ -13,20 +12,37 @@ type OAuthButtonsProps = {
   onError: (message: string) => void;
 };
 
-const GoogleIcon = ({ className }: { className?: string }) => (
-  <svg viewBox="0 0 24 24" aria-hidden className={className}>
+const GoogleColorIcon = ({ className }: { className?: string }) => (
+  <svg
+    viewBox="0 0 24 24"
+    aria-hidden="true"
+    className={className}
+    fill="none"
+  >
     <path
-      fill="currentColor"
-      d="M21.35 11.1H12v2.98h5.35c-.23 1.5-1.74 4.4-5.35 4.4-3.22 0-5.85-2.67-5.85-5.98s2.63-5.98 5.85-5.98c1.83 0 3.06.78 3.76 1.45l2.56-2.48C16.68 3.96 14.55 3 12 3 7.03 3 3 7.03 3 12s4.03 9 9 9c5.19 0 8.64-3.65 8.64-8.79 0-.59-.06-1.04-.29-1.11Z"
+      fill="#4285F4"
+      d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+    />
+    <path
+      fill="#34A853"
+      d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+    />
+    <path
+      fill="#FBBC05"
+      d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29A11.99 11.99 0 0 0 0 12c0 1.94.46 3.77 1.29 5.38l3.99-3.14Z"
+    />
+    <path
+      fill="#EA4335"
+      d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-5.01 6.72-5.01Z"
     />
   </svg>
 );
 
 const GithubIcon = ({ className }: { className?: string }) => (
-  <svg viewBox="0 0 24 24" aria-hidden className={className}>
+  <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
     <path
       fill="currentColor"
-      d="M12 2C6.48 2 2 6.58 2 12.22c0 4.5 2.87 8.32 6.84 9.67.5.1.68-.22.68-.49 0-.24-.01-.87-.01-1.7-2.78.61-3.37-1.36-3.37-1.36-.45-1.18-1.11-1.49-1.11-1.49-.91-.63.07-.62.07-.62 1 .07 1.53 1.05 1.53 1.05.9 1.56 2.35 1.11 2.92.85.09-.66.35-1.11.63-1.37-2.22-.26-4.55-1.13-4.55-5.04 0-1.11.39-2.02 1.03-2.74-.1-.26-.45-1.3.1-2.7 0 0 .84-.27 2.75 1.04A9.4 9.4 0 0 1 12 7.04c.85 0 1.7.12 2.5.34 1.9-1.31 2.74-1.04 2.74-1.04.55 1.4.2 2.44.1 2.7.64.72 1.03 1.63 1.03 2.74 0 3.92-2.34 4.78-4.57 5.03.36.32.68.94.68 1.9 0 1.37-.01 2.47-.01 2.81 0 .27.18.6.69.49A10.04 10.04 0 0 0 22 12.22C22 6.58 17.52 2 12 2Z"
+      d="M12 1.27a11 11 0 0 0-3.48 21.46c.55.09.73-.24.73-.53v-1.85c-3.03.66-3.67-1.45-3.67-1.45-.5-1.26-1.21-1.6-1.21-1.6-.99-.68.07-.66.07-.66 1.09.08 1.67 1.12 1.67 1.12.97 1.66 2.54 1.18 3.16.9.1-.7.38-1.18.69-1.45-2.42-.27-4.96-1.21-4.96-5.4 0-1.19.42-2.17 1.12-2.93-.11-.28-.49-1.39.11-2.89 0 0 .92-.29 3 1.12a10.46 10.46 0 0 1 5.5 0c2.08-1.41 3-1.12 3-1.12.6 1.5.22 2.61.11 2.89.7.76 1.12 1.74 1.12 2.93 0 4.2-2.55 5.12-4.98 5.39.39.34.74 1.01.74 2.03v3.01c0 .29.19.63.74.53A11 11 0 0 0 12 1.27Z"
     />
   </svg>
 );
@@ -63,45 +79,57 @@ export default function OAuthButtons({
         setActiveProvider(null);
       }
     } catch {
-      onError("Unexpected error starting social authentication. Please try again.");
+      onError(
+        "Unexpected error starting social authentication. Please try again."
+      );
       setActiveProvider(null);
     }
   };
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-        <Button
+      <div className="flex flex-col gap-2.5">
+        <button
           type="button"
-          variant="outline"
-          size="default"
           disabled={disabled || activeProvider !== null}
           onClick={() => handleOAuth("google")}
-          className="w-full gap-2 border-input bg-background text-foreground hover:bg-accent"
+          className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl border border-zinc-200 bg-white px-4 text-sm font-medium text-zinc-900 shadow-2xs transition-all duration-150 hover:border-zinc-300 hover:bg-zinc-50 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 dark:border-neutral-800 dark:bg-neutral-900 dark:text-white dark:hover:border-neutral-700 dark:hover:bg-neutral-800"
         >
           {activeProvider === "google" ? (
-            <Loader2 className="size-4 animate-spin" aria-hidden />
+            <Loader2
+              className="size-[18px] shrink-0 animate-spin text-muted-foreground"
+              aria-hidden="true"
+            />
           ) : (
-            <GoogleIcon className="size-4" />
+            <GoogleColorIcon className="size-[18px] shrink-0" />
           )}
-          <span>{activeProvider === "google" ? "Redirecting..." : `${verb} with Google`}</span>
-        </Button>
+          <span className="whitespace-nowrap">
+            {activeProvider === "google"
+              ? "Redirecting..."
+              : `${verb} with Google`}
+          </span>
+        </button>
 
-        <Button
+        <button
           type="button"
-          variant="outline"
-          size="default"
           disabled={disabled || activeProvider !== null}
           onClick={() => handleOAuth("github")}
-          className="w-full gap-2 border-input bg-background text-foreground hover:bg-accent"
+          className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl border border-zinc-200 bg-white px-4 text-sm font-medium text-zinc-900 shadow-2xs transition-all duration-150 hover:border-zinc-300 hover:bg-zinc-50 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 dark:border-neutral-800 dark:bg-neutral-900 dark:text-white dark:hover:border-neutral-700 dark:hover:bg-neutral-800"
         >
           {activeProvider === "github" ? (
-            <Loader2 className="size-4 animate-spin" aria-hidden />
+            <Loader2
+              className="size-[18px] shrink-0 animate-spin text-muted-foreground"
+              aria-hidden="true"
+            />
           ) : (
-            <GithubIcon className="size-4" />
+            <GithubIcon className="size-[18px] shrink-0 text-[#181717] dark:text-white" />
           )}
-          <span>{activeProvider === "github" ? "Redirecting..." : `${verb} with GitHub`}</span>
-        </Button>
+          <span className="whitespace-nowrap">
+            {activeProvider === "github"
+              ? "Redirecting..."
+              : `${verb} with GitHub`}
+          </span>
+        </button>
       </div>
 
       <div className="relative flex items-center py-1">
