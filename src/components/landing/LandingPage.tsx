@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, MotionConfig } from "motion/react";
@@ -12,10 +13,26 @@ import { CardDeal, type DealCard } from "@/components/ui/card-deal";
 import BeamWordmarkFooter from "@/components/ui/beam-wordmark-footer";
 import { SpotlightNavbar } from "@/components/ui/spotlight-navbar";
 import { TestimonialsSection } from "@/components/ui/testimonials-with-marquee";
-import BeaconixCoreCube from "@/components/landing/BeaconixCoreCube";
 import DeskWorkerScene from "@/components/landing/DeskWorkerScene";
 import WorkflowStepsSection from "@/components/landing/WorkflowStepsSection";
 import AiAssistanceSection from "@/components/landing/AiAssistanceSection";
+
+const BeaconixCoreCube = dynamic(
+  () => import("@/components/landing/BeaconixCoreCube"),
+  {
+    ssr: false,
+    loading: () => (
+      <section
+        aria-label="How Beaconix fits together"
+        className="border-t border-zinc-200/80 bg-[#fafafa] py-20 sm:py-24 dark:border-neutral-800/80 dark:bg-black"
+      >
+        <div className="mx-auto max-w-6xl px-4 sm:px-8">
+          <div className="h-[420px] rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-10 dark:border-neutral-800 dark:bg-[#08080a]" />
+        </div>
+      </section>
+    ),
+  }
+);
 
 const MODULAR_FEATURES = [
   {

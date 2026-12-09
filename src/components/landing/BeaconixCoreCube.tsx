@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import {
   motion,
   AnimatePresence,
@@ -72,7 +72,18 @@ export default function BeaconixCoreCube() {
   const [pulseKey, setPulseKey] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
   const reduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)");
+    const update = () => setIsMobile(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+
+  const useLightweightStage = Boolean(reduceMotion) || isMobile;
 
   const rotYTarget = useMotionValue(BASE_YAW);
   const rotXTarget = useMotionValue(BASE_PITCH);
@@ -253,8 +264,32 @@ export default function BeaconixCoreCube() {
             </div>
           </div>
 
-          {/* Right Column: Pure Monochrome Drag-to-Rotate + Click-to-Snap 3D Cube */}
+          {/* Right Column: Lightweight Static Fallback on Mobile / Reduced Motion, 3D Cube on Desktop */}
           <div className="lg:col-span-6">
+            {useLightweightStage ? (
+              <div className="relative flex min-h-[260px] w-full flex-col justify-between overflow-hidden rounded-2xl border border-zinc-200 bg-[#0b0b0e] p-6 text-white dark:border-neutral-800 dark:bg-[#050507]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-300">
+                    {active.code}
+                  </span>
+                  <span className="font-mono text-[11px] text-zinc-400">
+                    {active.pillText}
+                  </span>
+                </div>
+                <div className="my-6">
+                  <p className="font-brand text-2xl font-bold tracking-tight text-white">
+                    {active.label}
+                  </p>
+                  <p className="mt-2 text-sm leading-relaxed text-zinc-300">
+                    {active.detail}
+                  </p>
+                </div>
+                <div className="flex items-center justify-between border-t border-white/10 pt-3 font-mono text-[11px] text-zinc-400">
+                  <span>Beaconix Workspace</span>
+                  <span>{active.metric}</span>
+                </div>
+              </div>
+            ) : (
             <div
               onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove}
@@ -581,6 +616,7 @@ export default function BeaconixCoreCube() {
                 {isDragging ? "Release to snap" : "Drag to rotate · Click to snap"}
               </span>
             </div>
+            )}
           </div>
         </div>
       </div>
