@@ -726,6 +726,16 @@ export default function LandingPage() {
               href: "https://github.com/Varun3108T/Beaconix",
               icon: "github",
             },
+            {
+              label: "LinkedIn",
+              href: "https://www.linkedin.com/in/varun-0b1067376",
+              icon: "linkedin",
+            },
+            {
+              label: "X",
+              href: "https://x.com/Vrunnn1028",
+              icon: "x",
+            },
           ]}
           credits={[
             {
