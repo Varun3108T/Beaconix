@@ -13,6 +13,7 @@ import { SpotlightNavbar } from "@/components/ui/spotlight-navbar";
 import { TestimonialsSection } from "@/components/ui/testimonials-with-marquee";
 import BeaconixCoreCube from "@/components/landing/BeaconixCoreCube";
 import DeskWorkerScene from "@/components/landing/DeskWorkerScene";
+import WorkflowStepsSection from "@/components/landing/WorkflowStepsSection";
 
 const MODULAR_FEATURES = [
   {
@@ -605,57 +606,8 @@ export default function LandingPage() {
           </div>
         </CardDeal>
 
-        {/* 3-Step Workflow Strip */}
-        <section
-          id="workflow"
-          className="border-y border-zinc-200 bg-white py-20 dark:border-neutral-800 dark:bg-[#080808]"
-        >
-          <div className="mx-auto max-w-6xl px-4 sm:px-8">
-            <div className="max-w-xl">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500 dark:text-zinc-400">
-                Built for speed
-              </p>
-              <h2 className="mt-2 text-3xl font-semibold tracking-tight text-black dark:text-white">
-                From first customer to paid receipt in three calm steps.
-              </h2>
-            </div>
-
-            <div className="mt-10 grid gap-6 md:grid-cols-3">
-              {[
-                {
-                  step: "Step 01",
-                  title: "Organize customers & jobs",
-                  body: "Capture every client, schedule upcoming fieldwork on the calendar, and keep pending jobs visible at a glance.",
-                },
-                {
-                  step: "Step 02",
-                  title: "Issue branded quotes & invoices",
-                  body: "Pre-fill your default currency and terms automatically, preview PDFs instantly, and lock immutable snapshots on send.",
-                },
-                {
-                  step: "Step 03",
-                  title: "Collect & reconcile with clarity",
-                  body: "Record payments against open balances, issue receipts, and export clean CSV or PDF reports anytime.",
-                },
-              ].map((w) => (
-                <div
-                  key={w.step}
-                  className="rounded-2xl border border-zinc-200 bg-[#fafafa] p-6 dark:border-neutral-800 dark:bg-[#0d0d0d]"
-                >
-                  <span className="inline-block rounded-md bg-black px-2.5 py-0.5 font-mono text-[11px] font-medium text-white dark:bg-white dark:text-black">
-                    {w.step}
-                  </span>
-                  <h3 className="mt-4 text-base font-semibold text-black dark:text-white">
-                    {w.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-                    {w.body}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+        {/* 3-Step Interactive Workflow Strip */}
+        <WorkflowStepsSection />
 
         {/* Testimonials Marquee */}
         <TestimonialsSection
@@ -668,6 +620,7 @@ export default function LandingPage() {
                 name: "Rohan Deshmukh",
                 handle: "Apex Electrical Works · Pune",
                 initials: "RD",
+                avatar: "/images/avatars/rohan-deshmukh.jpg",
               },
               text: "Converting accepted quotations straight into GST-ready invoices cut our weekly billing time in half. Every client gets a clean branded PDF in seconds.",
             },
@@ -676,6 +629,7 @@ export default function LandingPage() {
                 name: "Meera Nair",
                 handle: "Solstice Solar Systems · Bengaluru",
                 initials: "MN",
+                avatar: "/images/avatars/meera-nair.jpg",
               },
               text: "The visual job calendar and slide-over day drawer keep all 14 field technicians on schedule. Overdue alerts catch delays before clients ever have to call.",
             },
@@ -684,6 +638,7 @@ export default function LandingPage() {
                 name: "Arjun Malhotra",
                 handle: "Malhotra Infra Builders · Delhi",
                 initials: "AM",
+                avatar: "/images/avatars/arjun-malhotra.jpg",
               },
               text: "Partial payment tracking with historical receipt PDFs solved our biggest accounting headache. Reversing an entry leaves a clean audit trail automatically.",
             },
@@ -692,6 +647,7 @@ export default function LandingPage() {
                 name: "Priya Kulkarni",
                 handle: "Kulkarni HVAC Services · Mumbai",
                 initials: "PK",
+                avatar: "/images/avatars/priya-kulkarni.jpg",
               },
               text: "Multi-currency isolation and aging bucket reports give us exact receivable visibility every Monday morning — no more manual Excel reconciliation.",
             },
@@ -700,6 +656,7 @@ export default function LandingPage() {
                 name: "Vikram Sethi",
                 handle: "Northstar Facility Care · Gurgaon",
                 initials: "VS",
+                avatar: "/images/avatars/vikram-sethi.jpg",
               },
               text: "Locking our logo, GSTIN, and bank details into immutable snapshots on issued invoices means we can update company branding without ever breaking old records.",
             },
@@ -708,6 +665,7 @@ export default function LandingPage() {
                 name: "Ananya Verma",
                 handle: "Craftline Interiors · Hyderabad",
                 initials: "AV",
+                avatar: "/images/avatars/ananya-verma.jpg",
               },
               text: "Beaconix feels fast and focused. Everything from customer pipelines to payment receipts lives in one minimal monochrome workspace our whole team enjoys using.",
             },
