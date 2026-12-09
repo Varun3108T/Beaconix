@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { createClient } from "@/lib/supabase/client";
 import ThemeToggle from "@/components/ThemeToggle";
+import BeaconixLogo from "@/components/BeaconixLogo";
 import CustomerCombobox from "@/components/CustomerCombobox";
 import {
   InteractiveHoverButton,
@@ -20,6 +21,7 @@ import DayDetailsDrawer, {
 import ScrollStack, { ScrollStackItem } from "@/components/ui/ScrollStack";
 import { Button as ActionButton } from "@/components/ui/button-1";
 import { MiniCalendarDatePicker } from "@/components/ui/xevrion-mini-calendar";
+import { SpotlightNavbar } from "@/components/ui/spotlight-navbar";
 import { Pencil, RefreshCw, Trash2 } from "lucide-react";
 
 type Customer = {
@@ -986,14 +988,11 @@ export default function WorkspaceDashboard() {
             href="/"
             className="inline-flex items-center gap-2.5 text-sm font-semibold tracking-tight text-black dark:text-white"
           >
-            <span
-              aria-hidden="true"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-black text-xs font-bold tracking-tighter text-white dark:bg-white dark:text-black"
-            >
-              B
-            </span>
+            <BeaconixLogo />
             <span className="flex flex-col leading-tight">
-              <span>Beaconix</span>
+              <span className="font-brand text-[15px] font-bold tracking-[-0.03em]">
+                Beaconix
+              </span>
               <span className="max-w-[130px] truncate text-[11px] font-normal text-zinc-500 dark:text-zinc-400">
                 {userName || "Workspace"}
               </span>
@@ -1055,30 +1054,6 @@ export default function WorkspaceDashboard() {
                     </span>
                   )}
                 </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Billing & Finance */}
-          <div>
-            <p className="mb-1.5 px-2.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-zinc-400 dark:text-zinc-500">
-              Billing &amp; Finance
-            </p>
-            <div className="space-y-0.5">
-              {[
-                { href: "/quotations", label: "Quotations" },
-                { href: "/invoices", label: "Invoices" },
-                { href: "/payments", label: "Payments" },
-                { href: "/reports", label: "Reports & Analytics" },
-              ].map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className="flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-black dark:text-zinc-400 dark:hover:bg-neutral-900 dark:hover:text-white"
-                >
-                  <span>{link.label}</span>
-                  <span className="text-[10px] text-zinc-400">↗</span>
-                </Link>
               ))}
             </div>
           </div>
@@ -1147,14 +1122,27 @@ export default function WorkspaceDashboard() {
             </div>
           </div>
 
+          <SpotlightNavbar
+            className="hidden max-w-full overflow-x-auto no-scrollbar md:flex"
+            activeIndex={0}
+            items={[
+              { label: "Workspace", href: "/" },
+              { label: "Quotations", href: "/quotations" },
+              { label: "Invoices", href: "/invoices" },
+              { label: "Payments", href: "/payments" },
+              { label: "Reports & Analytics", href: "/reports" },
+            ]}
+            onItemClick={(item) => {
+              if (item.href === "/") {
+                jumpToSection("overview", "workspace-overview");
+              } else {
+                router.push(item.href);
+              }
+            }}
+          />
+
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            <Link
-              href="/reports"
-              className="hidden rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition hover:border-zinc-400 hover:text-black sm:inline-flex dark:border-neutral-800 dark:bg-neutral-950 dark:text-zinc-300 dark:hover:border-neutral-600 dark:hover:text-white"
-            >
-              Reports
-            </Link>
             <InteractiveHoverLink
               href="/invoices/new"
               text="New Invoice"

@@ -5,11 +5,21 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import ThemeToggle from "@/components/ThemeToggle";
+import BeaconixLogo from "@/components/BeaconixLogo";
 import { InteractiveHoverButton } from "@/components/ui/interactive-hover-button";
+import { SpotlightNavbar } from "@/components/ui/spotlight-navbar";
 
 type AppHeaderProps = {
   userName?: string | null;
 };
+
+const APP_NAV_ITEMS = [
+  { href: "/", label: "Workspace" },
+  { href: "/quotations", label: "Quotations" },
+  { href: "/invoices", label: "Invoices" },
+  { href: "/payments", label: "Payments" },
+  { href: "/reports", label: "Reports & Analytics" },
+];
 
 export default function AppHeader({ userName: propUserName }: AppHeaderProps) {
   const pathname = usePathname();
@@ -46,57 +56,43 @@ export default function AppHeader({ userName: propUserName }: AppHeaderProps) {
     }
   };
 
-  const navItems = [
-    { href: "/", label: "Dashboard", active: pathname === "/" },
-    {
-      href: "/quotations",
-      label: "Quotations",
-      active: pathname === "/quotations" || pathname.startsWith("/quotations/"),
-    },
-    {
-      href: "/invoices",
-      label: "Invoices",
-      active: pathname === "/invoices" || pathname.startsWith("/invoices/"),
-    },
-    {
-      href: "/payments",
-      label: "Payments",
-      active: pathname === "/payments" || pathname.startsWith("/payments/"),
-    },
-    {
-      href: "/reports",
-      label: "Reports",
-      active: pathname === "/reports" || pathname.startsWith("/reports/"),
-    },
-    {
-      href: "/settings/business",
-      label: "Settings",
-      active: pathname === "/settings" || pathname.startsWith("/settings/"),
-    },
-  ];
+  const activeNavIndex = APP_NAV_ITEMS.findIndex((item) =>
+    item.href === "/"
+      ? pathname === "/"
+      : pathname === item.href || pathname.startsWith(`${item.href}/`)
+  );
+  const isSettingsActive =
+    pathname === "/settings" || pathname.startsWith("/settings/");
 
   return (
     <header className="sticky top-0 z-40 border-b border-zinc-200 bg-white/85 px-4 py-3 backdrop-blur-md sm:px-8 sm:py-3.5 dark:border-neutral-800 dark:bg-black/85">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
         <Link
           href="/"
-          className="order-1 inline-flex items-center gap-2.5 text-lg font-semibold tracking-tight text-black transition-opacity hover:opacity-80 dark:text-white"
+          className="order-1 inline-flex items-center gap-2.5 text-lg font-bold tracking-[-0.03em] text-black transition-opacity hover:opacity-80 dark:text-white"
         >
-          <span
-            aria-hidden="true"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-black text-xs font-bold tracking-tighter text-white dark:bg-white dark:text-black"
-          >
-            B
-          </span>
-          <span>Beaconix</span>
+          <BeaconixLogo />
+          <span className="font-brand">Beaconix</span>
         </Link>
 
-        <div className="order-2 flex shrink-0 items-center gap-2 sm:gap-2.5 md:order-3">
+        <div className="order-2 flex shrink-0 items-center gap-2 sm:gap-2.5 lg:order-3">
           {displayName && (
-            <span className="hidden text-xs font-medium text-zinc-500 lg:inline dark:text-zinc-400">
+            <span className="hidden text-xs font-medium text-zinc-500 xl:inline dark:text-zinc-400">
               {displayName}
             </span>
           )}
+
+          <Link
+            href="/settings/business"
+            aria-current={isSettingsActive ? "page" : undefined}
+            className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+              isSettingsActive
+                ? "border-black bg-black text-white dark:border-white dark:bg-white dark:text-black"
+                : "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-400 hover:text-black dark:border-neutral-800 dark:bg-neutral-950 dark:text-zinc-300 dark:hover:border-neutral-600 dark:hover:text-white"
+            }`}
+          >
+            Settings
+          </Link>
 
           <ThemeToggle />
 
@@ -109,25 +105,13 @@ export default function AppHeader({ userName: propUserName }: AppHeaderProps) {
           />
         </div>
 
-        <nav
-          aria-label="Primary navigation"
-          className="order-3 flex w-full items-center gap-1 overflow-x-auto pb-0.5 md:order-2 md:mr-auto md:ml-6 md:w-auto md:pb-0"
-        >
-          {navItems.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={item.active ? "page" : undefined}
-              className={`shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium tracking-wide transition-colors ${
-                item.active
-                  ? "bg-black text-white dark:bg-white dark:text-black"
-                  : "text-zinc-600 hover:bg-zinc-100 hover:text-black dark:text-zinc-400 dark:hover:bg-neutral-900 dark:hover:text-white"
-              }`}
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
+        <div className="order-3 flex w-full justify-center overflow-x-auto no-scrollbar lg:order-2 lg:w-auto">
+          <SpotlightNavbar
+            items={APP_NAV_ITEMS}
+            activeIndex={activeNavIndex}
+            onItemClick={(item) => router.push(item.href)}
+          />
+        </div>
       </div>
     </header>
   );
