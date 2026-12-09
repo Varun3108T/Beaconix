@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import CustomerCombobox from "@/components/CustomerCombobox";
+import AiQuotationDraftBox from "@/components/ai/AiQuotationDraftBox";
 import { InteractiveHoverButton } from "@/components/ui/interactive-hover-button";
 import {
   addDaysLocalDateString,
@@ -421,6 +422,32 @@ export default function BillingDocumentForm({
         >
           {errorMessage}
         </div>
+      )}
+
+      {type === "quotation" && !isEdit && (
+        <AiQuotationDraftBox
+          currency={currency}
+          disabled={isSaving}
+          onApplyDraft={(draft) => {
+            setItems(
+              draft.items.map((item) => ({
+                tempId: crypto.randomUUID(),
+                description: item.description,
+                quantity: String(item.quantity),
+                unit: item.unit,
+                unit_price: String(item.unit_price),
+                discount_percent: String(item.discount_percent),
+                tax_percent: String(item.tax_percent),
+              }))
+            );
+            if (draft.notes) {
+              setNotes(draft.notes);
+            }
+            if (draft.suggestedValidDays) {
+              setSecondaryDate(addDaysLocalDateString(draft.suggestedValidDays));
+            }
+          }}
+        />
       )}
 
       {/* Header Details Card */}

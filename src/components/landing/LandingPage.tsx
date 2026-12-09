@@ -15,6 +15,7 @@ import { TestimonialsSection } from "@/components/ui/testimonials-with-marquee";
 import BeaconixCoreCube from "@/components/landing/BeaconixCoreCube";
 import DeskWorkerScene from "@/components/landing/DeskWorkerScene";
 import WorkflowStepsSection from "@/components/landing/WorkflowStepsSection";
+import AiAssistanceSection from "@/components/landing/AiAssistanceSection";
 
 const MODULAR_FEATURES = [
   {
@@ -618,6 +619,9 @@ export default function LandingPage() {
 
         {/* 3-Step Interactive Workflow Strip */}
         <WorkflowStepsSection />
+
+        {/* Practical AI Helpers Section */}
+        <AiAssistanceSection />
 
         {/* Testimonials Marquee */}
         <TestimonialsSection

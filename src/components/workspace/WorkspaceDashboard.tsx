@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import ThemeToggle from "@/components/ThemeToggle";
 import BeaconixLogo from "@/components/BeaconixLogo";
 import CustomerCombobox from "@/components/CustomerCombobox";
+import AiCustomerExtractBox from "@/components/ai/AiCustomerExtractBox";
 import {
   InteractiveHoverButton,
   InteractiveHoverLink,
@@ -1317,6 +1318,16 @@ export default function WorkspaceDashboard() {
                 ? "Edit Customer"
                 : "Add Customer"}
             </h3>
+
+            {editingCustomerId === null && (
+              <AiCustomerExtractBox
+                disabled={isSavingCustomer}
+                onApplyCustomer={(draft) => {
+                  if (draft.name) setCustomerName(draft.name);
+                  if (draft.phone) setCustomerPhone(draft.phone);
+                }}
+              />
+            )}
 
             {/* Customer Form */}
             <form onSubmit={handleCustomerSubmit} className="space-y-4">
