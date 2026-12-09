@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { motion, MotionConfig } from "motion/react";
 import ThemeToggle from "@/components/ThemeToggle";
 import BeaconixLogo from "@/components/BeaconixLogo";
@@ -183,6 +184,7 @@ const E_SOFT = [0.25, 0.8, 0.3, 1] as const;
 
 export default function LandingPage() {
   const [activeTab, setActiveTab] = useState<PreviewTab>("customers");
+  const router = useRouter();
   const { isDarkMode, isHydrated } = useTheme();
   const useDarkFooter = isHydrated && isDarkMode;
 
@@ -220,11 +222,19 @@ export default function LandingPage() {
             >
               <SpotlightNavbar
                 items={[
-                  { label: "Workspace", href: "#workspace-preview" },
-                  { label: "Features", href: "#features" },
-                  { label: "Workflow", href: "#workflow" },
+                  { label: "Overview", href: "/" },
+                  { label: "Features", href: "/features" },
+                  { label: "Pricing", href: "/pricing" },
                 ]}
                 onItemClick={(item) => {
+                  if (item.href === "/") {
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                    return;
+                  }
+                  if (item.href.startsWith("/")) {
+                    router.push(item.href);
+                    return;
+                  }
                   const targetId = item.href.replace(/^#/, "");
                   document
                     .getElementById(targetId)
@@ -712,9 +722,9 @@ export default function LandingPage() {
             {
               title: "Product",
               links: [
-                { label: "Workspace", href: "#workspace-preview" },
-                { label: "Features", href: "#features" },
-                { label: "Workflow", href: "#workflow" },
+                { label: "Overview", href: "/" },
+                { label: "Features", href: "/features" },
+                { label: "Pricing", href: "/pricing" },
                 { label: "Start for free", href: "/signup" },
               ],
             },
