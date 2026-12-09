@@ -15,8 +15,34 @@ const syne = Syne({
 });
 
 export const metadata: Metadata = {
-  title: "Beaconix | Business Management",
-  description: "Manage your customers, jobs and business operations with Beaconix.",
+  metadataBase: new URL("https://beaconix.vercel.app"),
+  title: {
+    default: "Beaconix — Quotes, Invoices & Payments for Service Businesses",
+    template: "%s | Beaconix",
+  },
+  description:
+    "Manage customers, schedule jobs, send GST-ready quotations and invoices, record partial payments, and export financial reports in one calm workspace.",
+  openGraph: {
+    type: "website",
+    locale: "en_IN",
+    url: "https://beaconix.vercel.app",
+    siteName: "Beaconix",
+    title: "Beaconix — Quotes, Invoices & Payments for Service Businesses",
+    description:
+      "Keep track of customers, schedule jobs, create GST-ready invoices, record partial payments, and export clean business reports.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Beaconix — Quotes, Invoices & Payments for Service Businesses",
+    description:
+      "Quotes, GST-ready invoices, job scheduling, and payment tracking for Indian service businesses.",
+  },
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/favicon.ico", sizes: "any" },
+    ],
+  },
 };
 
 const themeInitScript = `(function(){try{var t=localStorage.getItem("beaconix-theme");var d=t==="dark";if(d){document.documentElement.classList.add("dark");document.documentElement.setAttribute("data-theme","dark");}else{document.documentElement.classList.remove("dark");document.documentElement.setAttribute("data-theme","light");}}catch(e){}})();`;

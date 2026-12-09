@@ -726,17 +726,16 @@ export default function LandingPage() {
               href: "https://github.com/Varun3108T/Beaconix",
               icon: "github",
             },
-            { label: "X", href: "#", icon: "x" },
-            { label: "LinkedIn", href: "#", icon: "linkedin" },
           ]}
           credits={[
             {
-              lead: "CRM, scheduling & GST-ready billing — ",
+              lead: "Customers, scheduling & GST-ready billing — ",
               label: "Grow with clarity.",
             },
             {
-              lead: "Multi-tenant workspace for ",
-              label: "calm business operations",
+              lead: "Questions or feedback? ",
+              label: "Open a GitHub Issue",
+              href: "https://github.com/Varun3108T/Beaconix/issues",
             },
           ]}
           columns={[
@@ -750,12 +749,18 @@ export default function LandingPage() {
               ],
             },
             {
-              title: "Account",
+              title: "Account & Support",
               links: [
                 { label: "Log in", href: "/login" },
                 { label: "Sign up", href: "/signup" },
-                { label: "Reports", href: "/reports" },
-                { label: "Business Settings", href: "/settings/business" },
+                {
+                  label: "Feedback & Issues",
+                  href: "https://github.com/Varun3108T/Beaconix/issues",
+                },
+                {
+                  label: "GitHub Repository",
+                  href: "https://github.com/Varun3108T/Beaconix",
+                },
               ],
             },
           ]}

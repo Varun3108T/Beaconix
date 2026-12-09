@@ -81,6 +81,16 @@ body {
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 
+/* Visible keyboard focus ring across links, buttons, and form controls */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
 /* Smooth tactile transitions on all interactive buttons */
 button {
   transition-property: color, background-color, border-color, transform, box-shadow, opacity;
