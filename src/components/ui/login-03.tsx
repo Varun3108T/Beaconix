@@ -11,22 +11,14 @@ import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import ThemeToggle from "@/components/ThemeToggle";
+import BeaconixLogo from "@/components/BeaconixLogo";
+import AsciiForest from "@/components/ui/ascii-forest";
 
 const ENTER =
   "transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none";
 
 const BeaconixMark = ({ className }: { className?: string }) => {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        "inline-flex size-7 items-center justify-center rounded-md bg-foreground text-xs font-bold tracking-tighter text-background",
-        className
-      )}
-    >
-      B
-    </span>
-  );
+  return <BeaconixLogo className={className} />;
 };
 
 const jitter = (i: number) => {
@@ -55,7 +47,7 @@ const FloatingPaths = ({ position }: { position: number }) => {
   return (
     <div className="pointer-events-none absolute inset-0">
       <svg
-        className="h-full w-full text-primary"
+        className="h-full w-full text-white"
         fill="none"
         viewBox="0 0 696 316"
       >
@@ -70,8 +62,8 @@ const FloatingPaths = ({ position }: { position: number }) => {
                 : { pathLength: 1, pathOffset: [0, 1, 0] }
             }
             stroke="currentColor"
-            className="opacity-60"
-            strokeOpacity={0.1 + path.id * 0.03}
+            className="opacity-35"
+            strokeOpacity={0.08 + path.id * 0.025}
             strokeWidth={path.width}
             transition={{
               duration: 20 + jitter(path.id) * 10,
@@ -115,31 +107,35 @@ const Login03 = ({
       data-slot="login"
       className="relative min-h-svh overflow-hidden bg-background text-foreground lg:grid lg:grid-cols-2"
     >
-      {/* Left Animated Editorial Panel */}
+      {/* Left Animated Editorial Panel — exact Forest ASCII backdrop (fixed, no theme change) */}
       <aside
         data-slot="login-aside"
-        className="relative hidden h-full flex-col overflow-hidden border-e border-border bg-card p-10 lg:flex"
+        className="dark relative hidden h-full flex-col overflow-hidden border-e border-border bg-[#050608] p-10 text-white lg:flex"
       >
-        <div
-          aria-hidden
-          className="absolute inset-0"
-          style={{
-            background:
-              "linear-gradient(to bottom, transparent, transparent, var(--background))",
-          }}
-        />
+        <div className="absolute inset-0">
+          <AsciiForest />
+        </div>
 
         <div className="absolute inset-0">
           <FloatingPaths position={1} />
           <FloatingPaths position={-1} />
         </div>
 
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(to bottom, rgba(0,0,0,0.42) 0%, transparent 22%, transparent 56%, rgba(0,0,0,0.78) 100%)",
+          }}
+        />
+
         <Link
           href="/"
           className={cn(ENTER, "relative z-10 inline-flex items-center gap-2.5")}
         >
           <BeaconixMark />
-          <span className="text-base font-semibold tracking-[-0.025em]">
+          <span className="font-brand text-lg font-bold tracking-[-0.03em]">
             Beaconix
           </span>
         </Link>
