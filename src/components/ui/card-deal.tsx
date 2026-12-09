@@ -232,6 +232,7 @@ export function CardDeal({
         : clamp(-rect.top / Math.max(1, rect.height - H));
       P = P < 0 ? target : P + (target - P) * (1 - Math.exp(-dt * 7));
       pane.style.setProperty("--p", P.toFixed(4));
+      pane.dataset.dealing = P > 0.04 ? "true" : "false";
 
       const START = 0.04;
       const FLIGHT = n > 1 ? (0.8 - START) / (1 + (n - 1) * 0.32) : 0.76;
@@ -362,7 +363,8 @@ export function CardDeal({
     >
       <div
         ref={panel}
-        className="sticky top-0 h-svh overflow-hidden"
+        data-dealing="false"
+        className="group/deal sticky top-0 h-svh overflow-hidden"
         style={
           {
             "--tint": tint,

@@ -12,6 +12,7 @@ import BeamWordmarkFooter from "@/components/ui/beam-wordmark-footer";
 import { SpotlightNavbar } from "@/components/ui/spotlight-navbar";
 import { TestimonialsSection } from "@/components/ui/testimonials-with-marquee";
 import BeaconixCoreCube from "@/components/landing/BeaconixCoreCube";
+import DeskWorkerScene from "@/components/landing/DeskWorkerScene";
 
 const MODULAR_FEATURES = [
   {
@@ -580,10 +581,10 @@ export default function LandingPage() {
             style={{ opacity: "clamp(0, (var(--form) - 0.65) * 2.8, 1)" }}
           />
 
-          {/* Intro headline that lifts, blurs, and fades as the first card deals in */}
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-4 pb-[6svh] text-center sm:px-8">
+          {/* Intro headline + interactive 3D desk worker that lifts, blurs, and fades as the first card deals in */}
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-4 pb-[2svh] text-center sm:px-8">
             <div
-              className="max-w-3xl"
+              className="w-full max-w-3xl"
               style={{
                 opacity: "clamp(0, 1 - (var(--p) - 0.01) * 11, 1)",
                 translate: "0 calc(clamp(0, var(--p) - 0.01, 0.1) * -60svh)",
@@ -596,9 +597,10 @@ export default function LandingPage() {
               <h2 className="mt-3 text-3xl font-semibold tracking-tight text-balance text-black sm:text-5xl dark:text-white">
                 Everything you need to run operations — nothing you don&apos;t.
               </h2>
-              <p className="mt-4 text-xs font-medium tracking-wide text-zinc-500 dark:text-zinc-400">
+              <p className="mt-3 text-xs font-medium tracking-wide text-zinc-500 dark:text-zinc-400">
                 Scroll to deal the modules
               </p>
+              <DeskWorkerScene />
             </div>
           </div>
         </CardDeal>
