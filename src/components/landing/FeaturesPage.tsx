@@ -20,6 +20,15 @@ import { InteractiveHoverLink } from "@/components/ui/interactive-hover-button";
 import { SpotlightNavbar } from "@/components/ui/spotlight-navbar";
 import BeamWordmarkFooter from "@/components/ui/beam-wordmark-footer";
 import { useTheme } from "@/components/ThemeProvider";
+import {
+  SpotlightFeatureCard,
+  CrmDemo,
+  CalendarDemo,
+  QuotationDemo,
+  SnapshotDemo,
+  PaymentsDemo,
+  AgingRlsDemo,
+} from "@/components/landing/FeatureCardDemos";
 
 type Category = "all" | "operations" | "billing" | "security";
 
@@ -316,24 +325,14 @@ export default function FeaturesPage() {
           </div>
         </section>
 
-        {/* Feature Modules Grid */}
+        {/* Feature Modules Grid — All 6 Interactive Spotlight Cards with Live Micro-Demos */}
         <section className="py-16 sm:py-20">
           <div className="mx-auto max-w-6xl px-4 sm:px-8">
             <div className="grid gap-6 md:grid-cols-2">
               {visibleModules.map((mod, idx) => {
                 const Icon = mod.icon;
                 return (
-                  <motion.article
-                    key={mod.code}
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{
-                      duration: 0.35,
-                      delay: idx * 0.04,
-                      ease: [0.16, 1, 0.3, 1],
-                    }}
-                    className="group flex flex-col justify-between rounded-2xl border border-zinc-200/90 bg-white p-6 transition-all duration-300 hover:border-zinc-400 hover:shadow-lg hover:shadow-black/5 sm:p-8 dark:border-neutral-800 dark:bg-[#0b0b0d] dark:hover:border-neutral-600 dark:hover:shadow-black/50"
-                  >
+                  <SpotlightFeatureCard key={mod.code} idx={idx}>
                     <div>
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-2.5">
@@ -344,20 +343,32 @@ export default function FeaturesPage() {
                             {mod.code} · {mod.tag}
                           </span>
                         </div>
+                        <span className="inline-flex items-center gap-1.5 font-mono text-[10px] text-zinc-500 dark:text-zinc-400">
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                          Interactive
+                        </span>
                       </div>
 
-                      <h2 className="mt-5 text-xl font-semibold tracking-tight text-black dark:text-white">
+                      <h2 className="mt-4 text-xl font-semibold tracking-tight text-black dark:text-white">
                         {mod.title}
                       </h2>
-                      <p className="mt-2.5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+                      <p className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
                         {mod.summary}
                       </p>
 
-                      <ul className="mt-6 space-y-2.5 border-t border-zinc-100 pt-5 dark:border-neutral-900">
+                      {/* Live Interactive Micro-Demo per Feature Card */}
+                      {mod.code === "01" && <CrmDemo />}
+                      {mod.code === "02" && <CalendarDemo />}
+                      {mod.code === "03" && <QuotationDemo />}
+                      {mod.code === "04" && <SnapshotDemo />}
+                      {mod.code === "05" && <PaymentsDemo />}
+                      {mod.code === "06" && <AgingRlsDemo />}
+
+                      <ul className="mt-5 space-y-2 border-t border-zinc-100 pt-4 dark:border-neutral-900">
                         {mod.highlights.map((item) => (
                           <li
                             key={item}
-                            className="flex items-start gap-2.5 text-xs leading-relaxed text-zinc-700 sm:text-sm dark:text-zinc-300"
+                            className="flex items-start gap-2.5 text-xs leading-relaxed text-zinc-700 dark:text-zinc-300"
                           >
                             <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-white dark:bg-zinc-100 dark:text-black">
                               <Check className="h-2.5 w-2.5" />
@@ -367,7 +378,7 @@ export default function FeaturesPage() {
                         ))}
                       </ul>
                     </div>
-                  </motion.article>
+                  </SpotlightFeatureCard>
                 );
               })}
             </div>
