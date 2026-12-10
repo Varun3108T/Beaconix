@@ -16,10 +16,7 @@ const syne = Syne({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://beaconix.vercel.app"),
-  title: {
-    default: "Beaconix — Quotes, Invoices & Payments for Service Businesses",
-    template: "%s | Beaconix",
-  },
+  title: "Beaconix",
   description:
     "Manage customers, schedule jobs, send GST-ready quotations and invoices, record partial payments, and export financial reports in one calm workspace.",
   openGraph: {
