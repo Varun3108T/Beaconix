@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
@@ -23,7 +23,7 @@ import ScrollStack, { ScrollStackItem } from "@/components/ui/ScrollStack";
 import { Button as ActionButton } from "@/components/ui/button-1";
 import { MiniCalendarDatePicker } from "@/components/ui/xevrion-mini-calendar";
 import { SpotlightNavbar } from "@/components/ui/spotlight-navbar";
-import { Pencil, RefreshCw, Trash2 } from "lucide-react";
+import { Check, Pencil, RefreshCw, Trash2 } from "lucide-react";
 
 type Customer = {
   id: string;
@@ -130,8 +130,6 @@ export default function WorkspaceDashboard() {
   const [activeSection, setActiveSection] = useState<
     "overview" | "customers" | "jobs" | "calendar"
   >("overview");
-  const isManualScrollingRef = useRef(false);
-  const manualScrollTimerRef = useRef<number | null>(null);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [userName, setUserName] = useState<string | null>(null);
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -752,8 +750,8 @@ export default function WorkspaceDashboard() {
     setJobEndTime(job.endTime ? job.endTime.slice(0, 5) : "");
     setJobActionError(null);
 
-    const formElement = document.getElementById("job-form-card");
-    formElement?.scrollIntoView({ behavior: "smooth" });
+    setActiveSection("jobs");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   // Jobs scheduled or due on the date currently open in DayDetailsDrawer
@@ -849,8 +847,8 @@ export default function WorkspaceDashboard() {
     setJobStatus("Pending");
     setJobActionError(null);
 
-    const formElement = document.getElementById("job-form-card");
-    formElement?.scrollIntoView({ behavior: "smooth" });
+    setActiveSection("jobs");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleWorkspaceLogout = async () => {
@@ -866,103 +864,24 @@ export default function WorkspaceDashboard() {
     }
   };
 
-  useEffect(() => {
-    let rafId = 0;
-
-    const updateActiveSectionFromScroll = () => {
-      rafId = 0;
-      if (isManualScrollingRef.current) return;
-
-      const customersEl = document.getElementById("workspace-customers");
-      const jobsEl = document.getElementById("job-form-card");
-      const calendarEl = document.getElementById("workspace-calendar");
-
-      const scrollY = window.scrollY;
-      const viewportHeight = window.innerHeight;
-      const docHeight = document.documentElement.scrollHeight;
-      const anchorOffset = 140;
-
-      // Near the bottom of the page -> Schedule Calendar
-      if (scrollY + viewportHeight >= docHeight - 60 && calendarEl) {
-        setActiveSection("calendar");
-        return;
-      }
-
-      const calendarTop = calendarEl
-        ? calendarEl.getBoundingClientRect().top + scrollY
-        : Infinity;
-      if (scrollY + anchorOffset >= calendarTop) {
-        setActiveSection("calendar");
-        return;
-      }
-
-      const customersTop = customersEl
-        ? customersEl.getBoundingClientRect().top + scrollY
-        : Infinity;
-      const jobsTop = jobsEl
-        ? jobsEl.getBoundingClientRect().top + scrollY
-        : Infinity;
-
-      const areStacked = Math.abs(jobsTop - customersTop) > 40;
-
-      if (areStacked) {
-        if (scrollY + anchorOffset >= jobsTop) {
-          setActiveSection("jobs");
-          return;
-        }
-        if (scrollY + anchorOffset >= customersTop) {
-          setActiveSection("customers");
-          return;
-        }
-      } else if (customersEl && scrollY + anchorOffset >= customersTop) {
-        // Side-by-side desktop grid: first half -> Customers, lower half -> Jobs & Pipeline
-        const gridHeight = Math.max(
-          customersEl.offsetHeight,
-          jobsEl?.offsetHeight ?? 0
-        );
-        const midpoint = customersTop + gridHeight * 0.45;
-        setActiveSection(scrollY + anchorOffset >= midpoint ? "jobs" : "customers");
-        return;
-      }
-
-      setActiveSection("overview");
-    };
-
-    const handleScroll = () => {
-      if (!rafId) {
-        rafId = window.requestAnimationFrame(updateActiveSectionFromScroll);
-      }
-    };
-
-    updateActiveSectionFromScroll();
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    window.addEventListener("resize", handleScroll, { passive: true });
-    return () => {
-      if (rafId) window.cancelAnimationFrame(rafId);
-      if (manualScrollTimerRef.current !== null) {
-        window.clearTimeout(manualScrollTimerRef.current);
-      }
-      window.removeEventListener("scroll", handleScroll);
-      window.removeEventListener("resize", handleScroll);
-    };
-  }, []);
-
   const jumpToSection = (
     section: "overview" | "customers" | "jobs" | "calendar",
-    elementId: string
+    _elementId?: string
   ) => {
-    isManualScrollingRef.current = true;
-    if (manualScrollTimerRef.current !== null) {
-      window.clearTimeout(manualScrollTimerRef.current);
-    }
-    manualScrollTimerRef.current = window.setTimeout(() => {
-      isManualScrollingRef.current = false;
-      manualScrollTimerRef.current = null;
-    }, 750);
+    void _elementId;
     setActiveSection(section);
     setMobileSidebarOpen(false);
-    const el = document.getElementById(elementId);
-    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const activeSectionLabel: Record<
+    "overview" | "customers" | "jobs" | "calendar",
+    string
+  > = {
+    overview: "Overview",
+    customers: "Customers",
+    jobs: "Jobs & Pipeline",
+    calendar: "Schedule Calendar",
   };
 
   return (
@@ -1117,8 +1036,8 @@ export default function WorkspaceDashboard() {
             <div className="flex items-center gap-1.5 text-xs">
               <span className="font-medium text-zinc-400">Beaconix</span>
               <span className="text-zinc-300 dark:text-neutral-700">/</span>
-              <span className="font-semibold capitalize text-black dark:text-white">
-                {activeSection}
+              <span className="font-semibold text-black dark:text-white">
+                {activeSectionLabel[activeSection]}
               </span>
             </div>
           </div>
@@ -1153,166 +1072,423 @@ export default function WorkspaceDashboard() {
         </header>
 
         <main id="workspace-overview" className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-8 sm:py-10">
-          <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-zinc-200 pb-6 dark:border-neutral-800">
-            <div>
-              <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-zinc-500 dark:text-zinc-400">
-                Operations Workspace
-              </p>
-              <h1 className="text-3xl font-semibold tracking-tight text-black dark:text-white">
-                Welcome back{userName ? `, ${userName}` : ""}
-              </h1>
-              <p className="mt-1.5 max-w-xl text-sm text-zinc-600 dark:text-zinc-400">
-                Manage your customers, job pipelines, and daily schedule in one calm workspace.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <InteractiveHoverButton
-                type="button"
-                onClick={() => jumpToSection("customers", "workspace-customers")}
-                text="Add Customer"
-                className="px-4 py-1.5 text-xs"
-              />
-              <InteractiveHoverButton
-                type="button"
-                onClick={() => jumpToSection("jobs", "job-form-card")}
-                text="Add Job"
-                className="px-4 py-1.5 text-xs"
-              />
-            </div>
-          </div>
-
-        {/* Real Dashboard Analytics — KPI Overview Bar */}
-        <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {/* Card 1: Completion Rate */}
-          <div className="saas-card rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d]">
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                Completion Rate
-              </p>
-            </div>
-            {isLoadingAnalytics ? (
-              <div className="mt-3 animate-pulse space-y-2">
-                <div className="h-7 w-16 rounded bg-zinc-200 dark:bg-neutral-900"></div>
-                <div className="h-2 w-full rounded bg-zinc-200 dark:bg-neutral-900"></div>
-              </div>
-            ) : (
-              <>
-                <p className="mt-2 text-3xl font-bold tracking-tight text-black dark:text-white">
-                  {analytics.completionRate}%
-                </p>
-                <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
-                  <div
-                    className="h-full rounded-full bg-black transition-all duration-500 dark:bg-white"
-                    style={{ width: `${analytics.completionRate}%` }}
-                  />
+          {activeSection === "overview" && (
+            <div className="space-y-8">
+              {/* Minimalist Overview Header */}
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-zinc-400 dark:text-zinc-500">
+                    Overview
+                  </p>
+                  <h1 className="mt-1 text-2xl font-semibold tracking-tight text-black sm:text-3xl dark:text-white">
+                    Welcome back{userName ? `, ${userName}` : ""}
+                  </h1>
                 </div>
-                <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
-                  {analytics.completedJobs} of {analytics.totalJobs} jobs completed
-                </p>
-              </>
-            )}
-          </div>
-
-          {/* Card 2: Overdue Jobs */}
-          <div
-            className={`saas-card rounded-xl border p-5 shadow-sm ${
-              !isLoadingAnalytics && analytics.overdueJobs.length > 0
-                ? "border-red-300 bg-red-50/50 dark:border-red-900/60 dark:bg-red-950/20"
-                : "border-zinc-200 bg-white dark:border-neutral-800 dark:bg-[#0d0d0d]"
-            }`}
-          >
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                Overdue Jobs
-              </p>
-            </div>
-            {isLoadingAnalytics ? (
-              <div className="mt-3 animate-pulse space-y-2">
-                <div className="h-7 w-12 rounded bg-zinc-200 dark:bg-neutral-900"></div>
-                <div className="h-4 w-28 rounded bg-zinc-200 dark:bg-neutral-900"></div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => jumpToSection("customers")}
+                    className="cursor-pointer rounded-lg border border-zinc-200 bg-white px-3.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:border-zinc-400 hover:text-black dark:border-neutral-800 dark:bg-neutral-950 dark:text-zinc-300 dark:hover:border-neutral-600 dark:hover:text-white"
+                  >
+                    + Customer
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => jumpToSection("jobs")}
+                    className="cursor-pointer rounded-lg bg-black px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
+                  >
+                    + Job
+                  </button>
+                </div>
               </div>
-            ) : (
-              <>
-                <p
-                  className={`mt-2 text-3xl font-bold tracking-tight ${
-                    analytics.overdueJobs.length > 0
-                      ? "text-red-600 dark:text-red-400"
-                      : "text-black dark:text-white"
-                  }`}
+
+              {(customerFetchError || jobFetchError) && (
+                <div className="flex items-center justify-between gap-4 rounded-xl border border-zinc-200 bg-white px-4 py-3 text-xs text-zinc-700 dark:border-neutral-800 dark:bg-[#0d0d0d] dark:text-zinc-300">
+                  <span>{customerFetchError || jobFetchError}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (customerFetchError) fetchCustomers();
+                      if (jobFetchError) fetchJobs();
+                    }}
+                    className="cursor-pointer font-medium text-black underline underline-offset-4 dark:text-white"
+                  >
+                    Retry
+                  </button>
+                </div>
+              )}
+
+              {/* Single-Strip Hairline KPI Bar (every metric clickable) */}
+              <div className="grid grid-cols-2 divide-y divide-zinc-200/80 overflow-hidden rounded-2xl border border-zinc-200/80 bg-white sm:grid-cols-4 sm:divide-x sm:divide-y-0 dark:divide-neutral-800/80 dark:border-neutral-800/80 dark:bg-[#0a0a0c]">
+                {/* Metric 1: Completion */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setJobStatusFilter("Completed");
+                    setJobPage(1);
+                    jumpToSection("jobs");
+                  }}
+                  className="group cursor-pointer p-5 text-left transition hover:bg-zinc-50/80 dark:hover:bg-neutral-900/40"
                 >
-                  {analytics.overdueJobs.length}
-                </p>
-                <p
-                  className={`mt-3 text-xs ${
-                    analytics.overdueJobs.length > 0
-                      ? "font-medium text-red-600 dark:text-red-300"
-                      : "text-zinc-500 dark:text-zinc-400"
-                  }`}
+                  <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                    Completion
+                  </p>
+                  {isLoadingAnalytics ? (
+                    <div className="mt-2.5 h-7 w-14 animate-pulse rounded bg-zinc-200 dark:bg-neutral-800" />
+                  ) : (
+                    <>
+                      <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums tracking-tight text-black dark:text-white">
+                        {analytics.completionRate}%
+                      </p>
+                      <p className="mt-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+                        {analytics.completedJobs} / {analytics.totalJobs} done
+                      </p>
+                    </>
+                  )}
+                </button>
+
+                {/* Metric 2: Overdue */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setJobStatusFilter("Overdue");
+                    setJobPage(1);
+                    jumpToSection("jobs");
+                  }}
+                  className="group cursor-pointer p-5 text-left transition hover:bg-zinc-50/80 dark:hover:bg-neutral-900/40"
                 >
-                  {analytics.overdueJobs.length > 0
-                    ? "Requires urgent attention"
-                    : "All jobs on schedule"}
-                </p>
-              </>
-            )}
-          </div>
+                  <p className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        analytics.overdueJobs.length > 0
+                          ? "bg-rose-500"
+                          : "bg-emerald-500"
+                      }`}
+                    />
+                    Overdue
+                  </p>
+                  {isLoadingAnalytics ? (
+                    <div className="mt-2.5 h-7 w-10 animate-pulse rounded bg-zinc-200 dark:bg-neutral-800" />
+                  ) : (
+                    <>
+                      <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums tracking-tight text-black dark:text-white">
+                        {analytics.overdueJobs.length}
+                      </p>
+                      <p className="mt-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+                        {analytics.overdueJobs.length > 0
+                          ? "Needs attention →"
+                          : "All on schedule"}
+                      </p>
+                    </>
+                  )}
+                </button>
 
-          {/* Card 3: Upcoming Jobs (Next 7 Days) */}
-          <div className="saas-card rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d]">
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                Due Next 7 Days
-              </p>
-            </div>
-            {isLoadingAnalytics ? (
-              <div className="mt-3 animate-pulse space-y-2">
-                <div className="h-7 w-12 rounded bg-zinc-200 dark:bg-neutral-900"></div>
-                <div className="h-4 w-28 rounded bg-zinc-200 dark:bg-neutral-900"></div>
+                {/* Metric 3: Due Next 7 Days */}
+                <button
+                  type="button"
+                  onClick={() => jumpToSection("calendar")}
+                  className="group cursor-pointer p-5 text-left transition hover:bg-zinc-50/80 dark:hover:bg-neutral-900/40"
+                >
+                  <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                    Next 7 Days
+                  </p>
+                  {isLoadingAnalytics ? (
+                    <div className="mt-2.5 h-7 w-10 animate-pulse rounded bg-zinc-200 dark:bg-neutral-800" />
+                  ) : (
+                    <>
+                      <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums tracking-tight text-black dark:text-white">
+                        {analytics.upcomingJobs.length}
+                      </p>
+                      <p className="mt-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+                        Through {analytics.maxUpcomingStr}
+                      </p>
+                    </>
+                  )}
+                </button>
+
+                {/* Metric 4: Active Customers */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCustomerStatusFilter("Active");
+                    setCustomerPage(1);
+                    jumpToSection("customers");
+                  }}
+                  className="group cursor-pointer p-5 text-left transition hover:bg-zinc-50/80 dark:hover:bg-neutral-900/40"
+                >
+                  <p className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                    Active Clients
+                  </p>
+                  {isLoadingAnalytics ? (
+                    <div className="mt-2.5 h-7 w-10 animate-pulse rounded bg-zinc-200 dark:bg-neutral-800" />
+                  ) : (
+                    <>
+                      <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums tracking-tight text-black dark:text-white">
+                        {analytics.activeCustomers}
+                      </p>
+                      <p className="mt-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+                        {analytics.totalCustomers} total
+                      </p>
+                    </>
+                  )}
+                </button>
               </div>
-            ) : (
-              <>
-                <p className="mt-2 text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">
-                  {analytics.upcomingJobs.length}
-                </p>
-                <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
-                  Scheduled through {analytics.maxUpcomingStr}
-                </p>
-              </>
-            )}
-          </div>
 
-          {/* Card 4: Customers Overview */}
-          <div className="saas-card rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d]">
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                Active Customers
-              </p>
-            </div>
-            {isLoadingAnalytics ? (
-              <div className="mt-3 animate-pulse space-y-2">
-                <div className="h-7 w-12 rounded bg-zinc-200 dark:bg-neutral-900"></div>
-                <div className="h-4 w-28 rounded bg-zinc-200 dark:bg-neutral-900"></div>
+              {/* 2 Focused Overview Panels */}
+              <div className="grid items-start gap-6 lg:grid-cols-12">
+                {/* Left: Needs Attention (Overdue + Upcoming with 1-click Complete) */}
+                <div className="rounded-2xl border border-zinc-200/80 bg-white p-5 sm:p-6 lg:col-span-7 dark:border-neutral-800/80 dark:bg-[#0a0a0c]">
+                  <div className="mb-4 flex items-center justify-between">
+                    <div>
+                      <h2 className="text-sm font-semibold text-black dark:text-white">
+                        Needs Attention
+                      </h2>
+                      <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                        {analytics.overdueJobs.length > 0
+                          ? `${analytics.overdueJobs.length} overdue jobs waiting to be closed`
+                          : "Upcoming scheduled work for the next 7 days"}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setJobStatusFilter(
+                          analytics.overdueJobs.length > 0 ? "Overdue" : "All"
+                        );
+                        setJobPage(1);
+                        jumpToSection("jobs");
+                      }}
+                      className="cursor-pointer text-xs font-medium text-zinc-500 transition hover:text-black dark:text-zinc-400 dark:hover:text-white"
+                    >
+                      View all →
+                    </button>
+                  </div>
+
+                  {isLoadingJobs ? (
+                    <div className="space-y-2.5">
+                      <div className="h-11 animate-pulse rounded-lg bg-zinc-100 dark:bg-neutral-900" />
+                      <div className="h-11 animate-pulse rounded-lg bg-zinc-100 dark:bg-neutral-900" />
+                      <div className="h-11 animate-pulse rounded-lg bg-zinc-100 dark:bg-neutral-900" />
+                    </div>
+                  ) : (analytics.overdueJobs.length > 0
+                      ? analytics.overdueJobs
+                      : analytics.upcomingJobs
+                    ).length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-zinc-200 py-10 text-center text-xs text-zinc-500 dark:border-neutral-800 dark:text-zinc-400">
+                      You&apos;re all caught up — no overdue or upcoming jobs.
+                    </div>
+                  ) : (
+                    <ul className="divide-y divide-zinc-100 dark:divide-neutral-900">
+                      {(analytics.overdueJobs.length > 0
+                        ? analytics.overdueJobs
+                        : analytics.upcomingJobs
+                      )
+                        .slice(0, 6)
+                        .map((job) => {
+                          const custName =
+                            job.customer?.name ??
+                            customers.find((c) => c.id === job.customerId)?.name ??
+                            "Unknown customer";
+                          const isOverdueItem = analytics.overdueJobs.length > 0;
+                          const isUpdating = drawerUpdatingJobId === job.id;
+                          return (
+                            <li
+                              key={job.id}
+                              className="group flex items-center justify-between gap-3 py-3"
+                            >
+                              <div className="flex min-w-0 items-center gap-3">
+                                <button
+                                  type="button"
+                                  disabled={isUpdating}
+                                  onClick={() =>
+                                    handleDrawerToggleComplete(job.id, job.status)
+                                  }
+                                  title="Mark job completed"
+                                  aria-label={`Mark ${job.title} as completed`}
+                                  className="flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-300 text-transparent transition hover:border-black hover:text-black disabled:opacity-40 dark:border-neutral-700 dark:hover:border-white dark:hover:text-white"
+                                >
+                                  <Check className="h-3 w-3" />
+                                </button>
+                                <div className="min-w-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleSelectJobForEdit(job)}
+                                    className="block max-w-full cursor-pointer truncate text-left text-xs font-medium text-black hover:underline dark:text-white"
+                                  >
+                                    {job.title}
+                                  </button>
+                                  <p className="truncate text-[11px] text-zinc-500 dark:text-zinc-400">
+                                    {custName}
+                                  </p>
+                                </div>
+                              </div>
+                              <span className="inline-flex shrink-0 items-center gap-1.5 font-mono text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400">
+                                <span
+                                  className={`h-1.5 w-1.5 rounded-full ${
+                                    isOverdueItem ? "bg-rose-500" : "bg-amber-500"
+                                  }`}
+                                />
+                                {job.dueDate}
+                              </span>
+                            </li>
+                          );
+                        })}
+                    </ul>
+                  )}
+                </div>
+
+                {/* Right: Pipeline Summary + Recent Customers */}
+                <div className="space-y-6 lg:col-span-5">
+                  {/* Minimal Pipeline Breakdown */}
+                  <div className="rounded-2xl border border-zinc-200/80 bg-white p-5 sm:p-6 dark:border-neutral-800/80 dark:bg-[#0a0a0c]">
+                    <div className="flex items-center justify-between">
+                      <h2 className="text-sm font-semibold text-black dark:text-white">
+                        Pipeline
+                      </h2>
+                      <span className="font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+                        {analytics.totalJobs} jobs
+                      </span>
+                    </div>
+
+                    <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-neutral-900">
+                      <div
+                        className="h-full rounded-full bg-black transition-all duration-500 dark:bg-white"
+                        style={{ width: `${analytics.completionRate}%` }}
+                      />
+                    </div>
+
+                    <div className="mt-4 grid grid-cols-3 divide-x divide-zinc-100 text-center dark:divide-neutral-900">
+                      {(
+                        [
+                          {
+                            label: "Pending",
+                            count: analytics.pendingJobs,
+                            filter: "Pending" as const,
+                            dot: "bg-amber-500",
+                          },
+                          {
+                            label: "In Progress",
+                            count: analytics.inProgressJobs,
+                            filter: "In Progress" as const,
+                            dot: "bg-zinc-500 dark:bg-zinc-400",
+                          },
+                          {
+                            label: "Completed",
+                            count: analytics.completedJobs,
+                            filter: "Completed" as const,
+                            dot: "bg-emerald-500",
+                          },
+                        ] as const
+                      ).map((stage) => (
+                        <button
+                          key={stage.label}
+                          type="button"
+                          onClick={() => {
+                            setJobStatusFilter(stage.filter);
+                            setJobPage(1);
+                            jumpToSection("jobs");
+                          }}
+                          className="cursor-pointer px-2 py-1 transition hover:opacity-75"
+                        >
+                          <p className="font-mono text-lg font-semibold tabular-nums text-black dark:text-white">
+                            {stage.count}
+                          </p>
+                          <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-zinc-500 dark:text-zinc-400">
+                            <span className={`h-1.5 w-1.5 rounded-full ${stage.dot}`} />
+                            {stage.label}
+                          </p>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Minimal Recent Customers */}
+                  <div className="rounded-2xl border border-zinc-200/80 bg-white p-5 sm:p-6 dark:border-neutral-800/80 dark:bg-[#0a0a0c]">
+                    <div className="mb-3 flex items-center justify-between">
+                      <h2 className="text-sm font-semibold text-black dark:text-white">
+                        Recent Customers
+                      </h2>
+                      <button
+                        type="button"
+                        onClick={() => jumpToSection("customers")}
+                        className="cursor-pointer text-xs font-medium text-zinc-500 transition hover:text-black dark:text-zinc-400 dark:hover:text-white"
+                      >
+                        All ({analytics.totalCustomers}) →
+                      </button>
+                    </div>
+                    {isLoadingCustomers ? (
+                      <div className="space-y-2">
+                        <div className="h-9 animate-pulse rounded-lg bg-zinc-100 dark:bg-neutral-900" />
+                        <div className="h-9 animate-pulse rounded-lg bg-zinc-100 dark:bg-neutral-900" />
+                        <div className="h-9 animate-pulse rounded-lg bg-zinc-100 dark:bg-neutral-900" />
+                      </div>
+                    ) : customers.length === 0 ? (
+                      <p className="py-4 text-center text-xs text-zinc-500 dark:text-zinc-400">
+                        No customers yet.
+                      </p>
+                    ) : (
+                      <ul className="divide-y divide-zinc-100 dark:divide-neutral-900">
+                        {customers.slice(0, 5).map((customer) => (
+                          <li
+                            key={customer.id}
+                            className="flex items-center justify-between gap-3 py-2.5 text-xs"
+                          >
+                            <div className="min-w-0">
+                              <p className="truncate font-medium text-black dark:text-white">
+                                {customer.name}
+                              </p>
+                              <p className="truncate font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+                                {customer.phone}
+                              </p>
+                            </div>
+                            <span className="inline-flex shrink-0 items-center gap-1.5 text-[11px] text-zinc-600 dark:text-zinc-400">
+                              <span
+                                className={`h-1.5 w-1.5 rounded-full ${
+                                  customer.status === "Active"
+                                    ? "bg-emerald-500"
+                                    : "bg-zinc-400"
+                                }`}
+                              />
+                              {customer.status}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </div>
               </div>
-            ) : (
-              <>
-                <p className="mt-2 text-3xl font-bold tracking-tight text-green-600 dark:text-green-400">
-                  {analytics.activeCustomers}
-                </p>
-                <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
-                  {analytics.totalCustomers} total ({analytics.inactiveCustomers} inactive)
-                </p>
-              </>
-            )}
-          </div>
-        </div>
+            </div>
+          )}
 
-        {/* Main Dashboard 3-Column Grid */}
-        <div className="grid items-start gap-6 sm:grid-cols-2 lg:grid-cols-[1.15fr_1.15fr_0.85fr]">
-          {/* Customers Card */}
-          <div
-            id="workspace-customers"
-            className="saas-card scroll-mt-20 rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d]"
-          >
+          {/* SEPARATE CUSTOMERS VIEW */}
+          {activeSection === "customers" && (
+            <section id="workspace-customers" className="space-y-6">
+              <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-200 pb-5 dark:border-neutral-800">
+                <div>
+                  <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-zinc-500 dark:text-zinc-400">
+                    Workspace · Customers
+                  </p>
+                  <h1 className="text-2xl font-semibold tracking-tight text-black sm:text-3xl dark:text-white">
+                    Customers ({analytics.totalCustomers})
+                  </h1>
+                  <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                    {analytics.activeCustomers} active · {analytics.inactiveCustomers} inactive
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => jumpToSection("overview")}
+                  className="cursor-pointer rounded-lg border border-zinc-200 bg-white px-3.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-neutral-800 dark:bg-neutral-950 dark:text-zinc-300 dark:hover:bg-neutral-900"
+                >
+                  ← Back to Overview
+                </button>
+              </div>
+
+              <div className="grid items-start gap-6 lg:grid-cols-[360px_1fr]">
+                {/* Add / Edit Customer Form Card */}
+                <div className="saas-card rounded-xl border border-zinc-200 bg-white p-6 shadow-sm lg:sticky lg:top-20 dark:border-neutral-800 dark:bg-[#0d0d0d]">
             <h3 className="mb-4 text-lg font-semibold">
               {editingCustomerId !== null
                 ? "Edit Customer"
@@ -1395,9 +1571,10 @@ export default function WorkspaceDashboard() {
                 )}
               </div>
             </form>
+                </div>
 
-            {/* Customer List */}
-            <div className="mt-6 border-t border-zinc-200 pt-4 dark:border-[#3f3f46]">
+                {/* Customers Directory Card */}
+                <div className="saas-card rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d]">
               <h4 className="mb-3 font-semibold">
                 Customers ({filteredCustomers.length})
               </h4>
@@ -1625,14 +1802,47 @@ export default function WorkspaceDashboard() {
                   )}
                 </>
               )}
-            </div>
-          </div>
+                </div>
+              </div>
+            </section>
+          )}
 
-          {/* Jobs Card */}
-          <div
-            id="job-form-card"
-            className="saas-card scroll-mt-20 rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d]"
-          >
+          {/* SEPARATE JOBS & PIPELINE VIEW */}
+          {activeSection === "jobs" && (
+            <section id="job-form-card" className="space-y-6">
+              <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-200 pb-5 dark:border-neutral-800">
+                <div>
+                  <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-zinc-500 dark:text-zinc-400">
+                    Workspace · Jobs &amp; Pipeline
+                  </p>
+                  <h1 className="text-2xl font-semibold tracking-tight text-black sm:text-3xl dark:text-white">
+                    Jobs &amp; Pipeline ({analytics.totalJobs})
+                  </h1>
+                  <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                    {analytics.overdueJobs.length} overdue · {analytics.pendingJobs} pending · {analytics.inProgressJobs} in progress · {analytics.completedJobs} completed
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => jumpToSection("calendar")}
+                    className="cursor-pointer rounded-lg border border-zinc-200 bg-white px-3.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-neutral-800 dark:bg-neutral-950 dark:text-zinc-300 dark:hover:bg-neutral-900"
+                  >
+                    Open Calendar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => jumpToSection("overview")}
+                    className="cursor-pointer rounded-lg border border-zinc-200 bg-white px-3.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-neutral-800 dark:bg-neutral-950 dark:text-zinc-300 dark:hover:bg-neutral-900"
+                  >
+                    ← Back to Overview
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid items-start gap-6 lg:grid-cols-[380px_1fr]">
+                {/* Add / Edit Job Form Card */}
+                <div className="saas-card rounded-xl border border-zinc-200 bg-white p-6 shadow-sm lg:sticky lg:top-20 dark:border-neutral-800 dark:bg-[#0d0d0d]">
             <h3 className="mb-4 text-lg font-semibold">
               {editingJobId !== null ? "Edit Job" : "Add Job"}
             </h3>
@@ -1813,8 +2023,10 @@ export default function WorkspaceDashboard() {
                 )}
               </div>
             </form>
+                </div>
 
-            <div className="mt-6 border-t border-zinc-200 pt-4 dark:border-[#3f3f46]">
+                {/* Jobs List Card */}
+                <div className="saas-card rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d]">
               <h4 className="mb-3 font-semibold">
                 Jobs ({filteredJobs.length})
               </h4>
@@ -2079,247 +2291,22 @@ export default function WorkspaceDashboard() {
                   )}
                 </>
               )}
-            </div>
-          </div>
-
-          {/* Business Insights & Analytics Card */}
-          <div className="saas-card rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-[#0d0d0d]">
-            <h3 className="mb-4 text-lg font-semibold">
-              Business Insights
-            </h3>
-
-            {isLoadingAnalytics ? (
-              <div className="space-y-4">
-                <p className="text-sm text-zinc-500 dark:text-zinc-400">
-                  Calculating analytics...
-                </p>
-                <div className="animate-pulse space-y-3">
-                  <div className="h-4 w-28 rounded bg-zinc-200 dark:bg-neutral-900" />
-                  <div className="h-6 w-16 rounded bg-zinc-200 dark:bg-neutral-900" />
-                  <div className="h-2 w-full rounded bg-zinc-200 dark:bg-neutral-900" />
-                  <div className="h-4 w-32 rounded bg-zinc-200 dark:bg-neutral-900" />
-                  <div className="h-16 w-full rounded bg-zinc-200 dark:bg-neutral-900" />
                 </div>
               </div>
-            ) : customerFetchError || jobFetchError ? (
-              <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
-                <p className="font-semibold">Unable to calculate full analytics</p>
-                <p className="mt-1 text-xs">{customerFetchError || jobFetchError}</p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (customerFetchError) fetchCustomers();
-                    if (jobFetchError) fetchJobs();
-                  }}
-                  className="mt-2 font-medium underline hover:no-underline"
-                >
-                  Retry Loading
-                </button>
-              </div>
-            ) : (
-              <div className="space-y-6">
-                {/* 1. Job Completion Progress Indicator */}
-                <div>
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="font-medium text-zinc-700 dark:text-slate-300">
-                      Overall Completion
-                    </span>
-                    <span className="font-bold text-black dark:text-white">
-                      {analytics.completionRate}%
-                    </span>
-                  </div>
-                  <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
-                    <div
-                      className="h-full rounded-full bg-black transition-all duration-500 dark:bg-white"
-                      style={{ width: `${analytics.completionRate}%` }}
-                    />
-                  </div>
-                  <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                    {analytics.completedJobs} of {analytics.totalJobs} jobs completed
-                  </p>
-                </div>
+            </section>
+          )}
 
-                {/* 2. Overdue Jobs (Prominently Highlighted) */}
-                {analytics.overdueJobs.length > 0 ? (
-                  <div className="rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-900/60 dark:bg-red-950/30">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-1.5">
-                        
-                        <h4 className="text-sm font-semibold text-red-800 dark:text-red-200">
-                          Overdue Jobs ({analytics.overdueJobs.length})
-                        </h4>
-                      </div>
-                      <span className="rounded-full bg-red-200 px-2 py-0.5 text-xs font-bold text-red-800 dark:bg-red-900 dark:text-red-200">
-                        Urgent
-                      </span>
-                    </div>
-
-                    <ul className="mt-3 space-y-2">
-                      {analytics.overdueJobs.slice(0, 3).map((job) => {
-                        const custName =
-                          job.customer?.name ??
-                          customers.find((c) => c.id === job.customerId)?.name ??
-                          "Unknown customer";
-                        return (
-                          <li
-                            key={job.id}
-                            className="flex items-start justify-between text-xs text-red-900 dark:text-red-200"
-                          >
-                            <div className="min-w-0 pr-2">
-                              <p className="truncate font-semibold">{job.title}</p>
-                              <p className="text-red-700 dark:text-red-300">{custName}</p>
-                            </div>
-                            <span className="shrink-0 font-mono text-[11px] font-semibold text-red-700 dark:text-red-300">
-                              Due {job.dueDate}
-                            </span>
-                          </li>
-                        );
-                      })}
-                    </ul>
-
-                    {analytics.overdueJobs.length > 3 && (
-                      <p className="mt-2 text-xs font-medium text-red-700 dark:text-red-300">
-                        +{analytics.overdueJobs.length - 3} more overdue
-                      </p>
-                    )}
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 p-3 text-xs font-medium text-green-800 dark:border-green-900/60 dark:bg-green-950/30 dark:text-green-300">
-                    
-                    <span>No overdue jobs. All jobs are on schedule!</span>
-                  </div>
-                )}
-
-                {/* 3. Upcoming Jobs (Next 7 Calendar Days) */}
-                <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-4 dark:border-neutral-800 dark:bg-[#080808]">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1.5">
-                      
-                      <h4 className="text-sm font-semibold text-zinc-900 dark:text-slate-200">
-                        Due Next 7 Days ({analytics.upcomingJobs.length})
-                      </h4>
-                    </div>
-                    <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                      Through {analytics.maxUpcomingStr}
-                    </span>
-                  </div>
-
-                  {analytics.upcomingJobs.length > 0 ? (
-                    <ul className="mt-3 space-y-2">
-                      {analytics.upcomingJobs.slice(0, 3).map((job) => {
-                        const custName =
-                          job.customer?.name ??
-                          customers.find((c) => c.id === job.customerId)?.name ??
-                          "Unknown customer";
-                        const isToday = job.dueDate === analytics.todayStr;
-                        return (
-                          <li
-                            key={job.id}
-                            className="flex items-start justify-between text-xs text-zinc-700 dark:text-slate-300"
-                          >
-                            <div className="min-w-0 pr-2">
-                              <p className="truncate font-semibold text-black dark:text-white">
-                                {job.title}
-                              </p>
-                              <p className="text-zinc-500 dark:text-zinc-400">{custName}</p>
-                            </div>
-                            <span
-                              className={`shrink-0 font-mono text-[11px] font-semibold ${
-                                isToday
-                                  ? "text-zinc-900 dark:text-white font-bold"
-                                  : "text-zinc-600 dark:text-zinc-400"
-                              }`}
-                            >
-                              {isToday ? "Today" : job.dueDate}
-                            </span>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  ) : (
-                    <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
-                      No jobs scheduled in the next 7 days.
-                    </p>
-                  )}
-
-                  {analytics.upcomingJobs.length > 3 && (
-                    <p className="mt-2 text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                      +{analytics.upcomingJobs.length - 3} more upcoming
-                    </p>
-                  )}
-                </div>
-
-                {/* 4. Job Pipeline Breakdown */}
-                <div>
-                  <div className="flex items-center justify-between border-b border-zinc-200 pb-2 dark:border-neutral-800">
-                    <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                      Job Pipeline
-                    </h4>
-                    <span className="text-xs font-bold text-black dark:text-white">
-                      {analytics.totalJobs} Total
-                    </span>
-                  </div>
-
-                  <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-                    <div className="rounded-lg bg-red-50 p-2.5 dark:bg-red-950/30">
-                      <p className="text-xs font-medium text-red-700 dark:text-red-300">Pending</p>
-                      <p className="text-lg font-bold text-red-600 dark:text-red-400">
-                        {analytics.pendingJobs}
-                      </p>
-                    </div>
-                    <div className="rounded-lg bg-zinc-100 p-2.5 dark:bg-neutral-900/30">
-                      <p className="text-xs font-medium text-black dark:text-zinc-100">In Progress</p>
-                      <p className="text-lg font-bold text-zinc-900 dark:text-white">
-                        {analytics.inProgressJobs}
-                      </p>
-                    </div>
-                    <div className="rounded-lg bg-green-50 p-2.5 dark:bg-green-950/30">
-                      <p className="text-xs font-medium text-green-700 dark:text-green-300">Completed</p>
-                      <p className="text-lg font-bold text-green-600 dark:text-green-400">
-                        {analytics.completedJobs}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* 5. Customer Base Breakdown */}
-                <div>
-                  <div className="flex items-center justify-between border-b border-zinc-200 pb-2 dark:border-neutral-800">
-                    <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                      Customer Base
-                    </h4>
-                    <span className="text-xs font-bold text-black dark:text-white">
-                      {analytics.totalCustomers} Total
-                    </span>
-                  </div>
-
-                  <div className="mt-3 grid grid-cols-2 gap-2 text-center">
-                    <div className="rounded-lg bg-green-50 p-2.5 dark:bg-green-950/30">
-                      <p className="text-xs font-medium text-green-700 dark:text-green-300">Active</p>
-                      <p className="text-lg font-bold text-green-600 dark:text-green-400">
-                        {analytics.activeCustomers}
-                      </p>
-                    </div>
-                    <div className="rounded-lg bg-zinc-100 p-2.5 dark:bg-neutral-900">
-                      <p className="text-xs font-medium text-zinc-600 dark:text-slate-300">Inactive</p>
-                      <p className="text-lg font-bold text-zinc-700 dark:text-slate-200">
-                        {analytics.inactiveCustomers}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Interactive Event Calendar (Month / Week / Day views) */}
-        <section id="workspace-calendar" className="mt-12 scroll-mt-20">
-          <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
+        {/* SEPARATE SCHEDULE CALENDAR VIEW (Month / Week / Day views) */}
+        {activeSection === "calendar" && (
+        <section id="workspace-calendar" className="space-y-6">
+          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-200 pb-5 dark:border-neutral-800">
             <div>
-              <h3 className="text-2xl font-bold tracking-tight text-black dark:text-white">
+              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-zinc-500 dark:text-zinc-400">
+                Workspace · Schedule Calendar
+              </p>
+              <h1 className="text-2xl font-semibold tracking-tight text-black sm:text-3xl dark:text-white">
                 Job Schedule Calendar
-              </h3>
+              </h1>
               <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
                 Switch between Month (M), Week (W), and Day (D) views. Click any job to edit or any time slot to schedule.
               </p>
@@ -2337,6 +2324,13 @@ export default function WorkspaceDashboard() {
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2 w-2 rounded-full bg-rose-500" /> Overdue
               </span>
+              <button
+                type="button"
+                onClick={() => jumpToSection("overview")}
+                className="ml-2 cursor-pointer rounded-lg border border-zinc-200 bg-white px-3.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-neutral-800 dark:bg-neutral-950 dark:text-zinc-300 dark:hover:bg-neutral-900"
+              >
+                ← Back to Overview
+              </button>
             </div>
           </div>
 
@@ -2348,6 +2342,7 @@ export default function WorkspaceDashboard() {
             onDateSelect={(date) => setSelectedDrawerDate(date)}
           />
         </section>
+        )}
 
         {/* Smooth Slide-Over Day Details Drawer */}
         <DayDetailsDrawer
